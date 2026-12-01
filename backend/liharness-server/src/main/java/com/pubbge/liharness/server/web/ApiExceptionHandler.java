@@ -1,0 +1,28 @@
+package com.pubbge.liharness.server.web;
+
+import com.pubbge.liharness.server.llm.ChatException;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** 把异常映射成 HTTP 状态码，响应体为 {@code {"message": "..."}}，前端原样展示。 */
+@RestControllerAdvice
+class ApiExceptionHandler {
+
+    @ExceptionHandler(BadRequestException.class)
+    ResponseEntity<Map<String, String>> badRequest(BadRequestException e) {
+        return body(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /** 模型调用失败。 */
+    @ExceptionHandler(ChatException.class)
+    ResponseEntity<Map<String, String>> model(ChatException e) {
+        return body(HttpStatus.BAD_GATEWAY, e.getMessage());
+    }
+
+    private static ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(Map.of("message", message == null ? status.getReasonPhrase() : message));
+    }
+}

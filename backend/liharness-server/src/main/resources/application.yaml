@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: liharness
+  main:
+    banner-mode: off
+  lifecycle:
+    timeout-per-shutdown-phase: 5s
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false       # 时间写成 ISO-8601 字符串
+      write-durations-as-timestamps: false   # 时长写成 ISO-8601，如 PT0.25S
+    default-property-inclusion: always
+
+server:
+  address: 127.0.0.1          # 只监听本机回环地址
+  shutdown: graceful
+
+liharness:
+  data-dir: ${user.home}/.liharness
+  token: ${LIHARNESS_TOKEN:}
+  parent-pid: ${LIHARNESS_PARENT_PID:}
+  openai:
+    base-url: https://open.bigmodel.cn/api/paas/v4
+    model: glm-4.6
+    api-key: ${GLM_API_KEY:}
+
+---
+# 开发模式：在 IDE 里直接运行，端口与令牌固定，数据与正式环境隔离
+spring:
+  config:
+    activate:
+      on-profile: dev
+server:
+  port: 8765
+liharness:
+  data-dir: ${user.home}/.liharness-dev
+  token: dev-token
+
+---
+# 托管模式：端口、数据目录、令牌、父进程都由桌面外壳通过命令行参数或环境变量传入
+spring:
+  config:
+    activate:
+      on-profile: standalone

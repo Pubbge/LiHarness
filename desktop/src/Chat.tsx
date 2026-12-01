@@ -1,103 +1,98 @@
 import { useEffect, useRef, useState } from "react";
-import { streamTurn } from "./api/client";
-import type { ModelsOverview } from "./api/models";
-import { ModelPicker } from "./components/ModelPicker";
-import { ToolCard } from "./components/ToolCard";
-import { useChat, type AssistantItem } from "./state/turns";
+import { chat } from "./api/client";
+import type { ChatLine, TokenUsage } from "./api/types";
+import { Composer } from "./components/Composer";
+import { Logo } from "./components/Icon";
+import { Markdown } from "./components/Markdown";
 
-/** 对话界面：消息列表 + 输入框（右下角可以切换模型） */
-export function Chat({
-  models,
-  modelError,
-  onSelectModel,
-  onOpenSettings,
-}: {
-  models: ModelsOverview | undefined;
-  modelError: string | undefined;
-  onSelectModel: (model: string) => void;
-  onOpenSettings: () => void;
-}) {
-  const { items, busy, begin, apply } = useChat();
-  const [input, setInput] = useState("");
+/** 界面上的一条消息。pending：正在等模型回答；error：这次调用失败的原因 */
+type Item = { role: "user" | "assistant"; text: string; pending?: boolean; error?: string; usage?: TokenUsage };
+
+/** 主区域：对话和输入框。对话只保存在前端，每次把完整的历史发给后端 */
+export function Chat() {
+  const [items, setItems] = useState<Item[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const busy = items.some((i) => i.pending);
 
-  // 有新内容时自动滚动到底部
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [items]);
 
-  async function send() {
-    const text = input.trim();
-    if (!text || busy) return;
-    setInput("");
-    begin(text);
+  async function send(text: string) {
+    // 失败的回答不发给模型
+    const history: ChatLine[] = items.filter((i) => !i.error).map((i) => ({ role: i.role, text: i.text }));
+    history.push({ role: "user", text });
+    setItems((prev) => [...prev, { role: "user", text }, { role: "assistant", text: "", pending: true }]);
+    let reply: Item;
     try {
-      await streamTurn({ sessionId: "default", input: text }, apply);
-    } catch (err) {
-      apply({ type: "error", message: err instanceof Error ? err.message : String(err), cancelled: false });
+      const r = await chat(history);
+      reply = { role: "assistant", text: r.text, usage: r.usage };
+    } catch (e) {
+      reply = { role: "assistant", text: "", error: e instanceof Error ? e.message : String(e) };
     }
+    setItems((prev) => [...prev.slice(0, -1), reply]);
   }
 
   return (
-    <section className="chat">
-      <div className="messages">
-        {items.length === 0 && <p className="empty">试试问“现在几点了”，看看它怎么调用工具。</p>}
-        {items.map((m, i) =>
-          m.kind === "user" ? (
-            <div key={i} className="bubble user">
-              {m.text}
-            </div>
-          ) : (
-            <AssistantBubble key={i} item={m} />
-          ),
+    <main className="main">
+      <header className="main-header">
+        <h2 className="main-title">新对话</h2>
+      </header>
+
+      <div className="main-scroll">
+        {items.length === 0 ? (
+          <div className="welcome">
+            <Logo size={44} />
+            <h1>和你的 Harness 说点什么</h1>
+          </div>
+        ) : (
+          <div className="messages">
+            {items.map((item, i) =>
+              item.role === "user" ? (
+                <div key={i} className="msg-user">
+                  <div className="bubble">{item.text}</div>
+                </div>
+              ) : (
+                <AssistantMessage key={i} item={item} />
+              ),
+            )}
+            <div ref={bottomRef} />
+          </div>
         )}
-        <div ref={bottomRef} />
       </div>
-      <form
-        className="composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <input
-          value={input}
-          onChange={(e) => setInput(e.currentTarget.value)}
-          placeholder="问点什么…"
-          disabled={busy}
-          autoFocus
-        />
-        <ModelPicker overview={models} onSelect={onSelectModel} onOpenSettings={onOpenSettings} />
-        <button type="submit" disabled={busy || !input.trim()}>
-          发送
-        </button>
-      </form>
-      {modelError && <p className="error-text composer-error">{modelError}</p>}
-    </section>
+
+      <div className="composer-wrap">
+        <Composer busy={busy} onSend={(t) => void send(t)} />
+        <p className="composer-foot">内容由 AI 生成，请仔细甄别</p>
+      </div>
+    </main>
   );
 }
 
-/** 一个助手回答：按顺序显示文字段落和工具卡片，最后是提示、错误和用量 */
-function AssistantBubble({ item }: { item: AssistantItem }) {
+function AssistantMessage({ item }: { item: Item }) {
   return (
-    <div className={`bubble assistant${item.status === "error" ? " error" : ""}`}>
-      {item.parts.map((p, i) =>
-        p.kind === "text" ? (
-          <div key={i} className="text">
-            {p.text}
+    <div className={`msg-assistant${item.error ? " error" : ""}`}>
+      <div className="avatar">
+        <Logo size={26} />
+      </div>
+      <div className="msg-body">
+        {item.pending && (
+          <div className="thinking">
+            <span />
+            <span />
+            <span />
           </div>
-        ) : (
-          <ToolCard key={p.callId} part={p} />
-        ),
-      )}
-      {item.status === "streaming" && <span className="cursor">▍</span>}
-      {item.notice && <div className="notice">⚠️ {item.notice}</div>}
-      {item.error && <div className="error-text">{item.error}</div>}
-      {item.usage && (
-        <div className="meta">
-          {item.model} · {item.usage.steps} 步 · 输入 {item.usage.input} / 输出 {item.usage.output} tokens
-        </div>
-      )}
+        )}
+        {item.text && <Markdown text={item.text} />}
+        {item.error && <div className="msg-error">{item.error}</div>}
+        {item.usage && (
+          <div className="msg-actions">
+            <span className="meta">
+              输入 {item.usage.input} / 输出 {item.usage.output} tokens
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
