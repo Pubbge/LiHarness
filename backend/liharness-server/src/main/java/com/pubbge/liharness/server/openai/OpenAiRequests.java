@@ -17,6 +17,8 @@ final class OpenAiRequests {
     static String body(String model, List<Message> messages) {
         ObjectNode body = MAPPER.createObjectNode();
         body.put("model", model);
+        body.put("stream", true);
+        body.putObject("stream_options").put("include_usage", true);
         ArrayNode array = body.putArray("messages");
         for (Message message : messages) {
             String role = switch (message.role()) {

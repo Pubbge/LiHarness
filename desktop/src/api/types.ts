@@ -15,5 +15,11 @@ export type TokenUsage = { input: number; output: number };
 /** 发给后端的一条消息 */
 export type ChatLine = { role: "user" | "assistant"; text: string };
 
-/** POST /api/chat 的响应 */
-export type ChatReply = { text: string; usage: TokenUsage };
+export type FinishReason = "END_TURN" | "MAX_TOKENS";
+
+/** POST /api/chat 推送的事件 */
+export type ChatEvent =
+  | { type: "delta"; text: string }
+  | { type: "reasoning"; text: string }
+  | { type: "done"; finishReason: FinishReason; usage: TokenUsage }
+  | { type: "error"; message: string };
