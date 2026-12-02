@@ -6,7 +6,8 @@ import java.util.function.Consumer;
 /**
  * 一次模型调用的响应流，按到达顺序逐个拉取片段。
  *
- * <p>非线程安全，只能由一个线程消费。用完必须关闭。
+ * <p>非线程安全，只能由一个线程消费。用完必须关闭；调用方的取消令牌被取消时，
+ * 阻塞中的 {@link #next()} 会抛出 {@link com.pubbge.liharness.cancel.CancelledException}。
  */
 public interface ChatStream extends AutoCloseable {
 

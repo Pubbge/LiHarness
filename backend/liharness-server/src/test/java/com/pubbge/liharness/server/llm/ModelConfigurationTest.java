@@ -2,6 +2,7 @@ package com.pubbge.liharness.server.llm;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.kernel.ConfigurationException;
 import com.pubbge.liharness.llm.ChatRequest;
 import com.pubbge.liharness.llm.Message;
@@ -49,7 +50,7 @@ class ModelConfigurationTest {
         assertEquals(new ModelId("mock", "echo"), catalog.defaultModel());
         var resolved = catalog.resolve(catalog.defaultModel());
         var response = resolved.model().stream(new ChatRequest("", List.of(Message.user("你好")),
-            resolved.info().maxOutputTokens())).collect(chunk -> {});
+            resolved.info().maxOutputTokens()), CancellationToken.NONE).collect(chunk -> {});
         assertTrue(response.text().startsWith("（Mock 模型）已收到：你好。"));
         assertThrows(ConfigurationException.class, () -> catalog.resolve(new ModelId("glm", "glm-4.6")));
     }

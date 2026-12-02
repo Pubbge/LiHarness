@@ -17,9 +17,14 @@ export type ChatLine = { role: "user" | "assistant"; text: string };
 
 export type FinishReason = "END_TURN" | "MAX_TOKENS";
 
+/** 模型调用失败的分类，对应后端 ChatException.Kind */
+export type FailureKind = "AUTHENTICATION" | "RATE_LIMITED" | "NETWORK" | "TIMEOUT" | "SERVER" | "BAD_REQUEST" | "PROTOCOL";
+
 /** POST /api/chat 推送的事件 */
 export type ChatEvent =
+  | { type: "started"; turnId: string; model: string }
   | { type: "delta"; text: string }
   | { type: "reasoning"; text: string }
   | { type: "done"; model: string; finishReason: FinishReason; usage: TokenUsage }
-  | { type: "error"; message: string };
+  | { type: "cancelled" }
+  | { type: "error"; message: string; kind: FailureKind; retryable: boolean };

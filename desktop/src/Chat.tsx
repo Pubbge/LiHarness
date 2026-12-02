@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { chat } from "./api/client";
+import { cancelTurn, chat } from "./api/client";
 import type { ChatEvent, ChatLine, TokenUsage } from "./api/types";
 import { Composer } from "./components/Composer";
 import { Logo } from "./components/Icon";
 import { Markdown } from "./components/Markdown";
 
-/** 界面上的一条消息。streaming：模型还在输出；notice：回答被截断等提示；error：这次调用失败的原因 */
+/** 界面上的一条消息。streaming：模型还在输出；notice：回答被截断、已停止等提示；error：这次调用失败的原因 */
 type Item = {
   role: "user" | "assistant";
+  turnId?: string;
   text: string;
   reasoning?: string;
   streaming?: boolean;
@@ -22,6 +23,7 @@ export function Chat() {
   const [items, setItems] = useState<Item[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const busy = items.some((i) => i.streaming);
+  const runningTurn = items.find((i) => i.streaming)?.turnId;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -34,6 +36,8 @@ export function Chat() {
 
   function apply(e: ChatEvent) {
     switch (e.type) {
+      case "started":
+        return updateLast((i) => ({ ...i, turnId: e.turnId, model: e.model }));
       case "delta":
         return updateLast((i) => ({ ...i, text: i.text + e.text }));
       case "reasoning":
@@ -46,14 +50,16 @@ export function Chat() {
           usage: e.usage,
           notice: e.finishReason === "MAX_TOKENS" ? "回答达到输出长度上限被截断了" : undefined,
         }));
+      case "cancelled":
+        return updateLast((i) => ({ ...i, streaming: false, notice: "已停止" }));
       case "error":
-        return updateLast((i) => ({ ...i, streaming: false, error: e.message }));
+        return updateLast((i) => ({ ...i, streaming: false, error: e.retryable ? `${e.message}（可以稍后重试）` : e.message }));
     }
   }
 
   async function send(text: string) {
-    // 失败的回答不发给模型
-    const history: ChatLine[] = items.filter((i) => !i.error).map((i) => ({ role: i.role, text: i.text }));
+    // 失败的回答不发给模型；停止的回答只保留已经输出的部分
+    const history: ChatLine[] = items.filter((i) => !i.error && (i.role === "user" || i.text)).map((i) => ({ role: i.role, text: i.text }));
     history.push({ role: "user", text });
     setItems((prev) => [...prev, { role: "user", text }, { role: "assistant", text: "", streaming: true }]);
     try {
@@ -94,7 +100,7 @@ export function Chat() {
       </div>
 
       <div className="composer-wrap">
-        <Composer busy={busy} onSend={(t) => void send(t)} />
+        <Composer busy={busy} onSend={(t) => void send(t)} onStop={runningTurn ? () => void cancelTurn(runningTurn) : undefined} />
         <p className="composer-foot">内容由 AI 生成，请仔细甄别</p>
       </div>
     </main>

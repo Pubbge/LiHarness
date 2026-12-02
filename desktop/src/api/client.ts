@@ -59,3 +59,6 @@ export async function chat(messages: ChatLine[], onEvent: (e: ChatEvent) => void
   if (!res.ok) throw new Error(await errorMessage(res));
   await readSse(res, (m) => onEvent({ ...JSON.parse(m.data), type: m.event } as ChatEvent));
 }
+
+/** 请求停止一个回合 */
+export const cancelTurn = (turnId: string) => call<void>(`/api/turns/${turnId}`, { method: "DELETE" });

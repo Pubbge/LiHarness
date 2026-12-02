@@ -1,5 +1,6 @@
 package com.pubbge.liharness.plugins.mock;
 
+import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.llm.ChatChunk;
 import com.pubbge.liharness.llm.ChatModel;
 import com.pubbge.liharness.llm.ChatRequest;
@@ -23,7 +24,7 @@ final class MockChatModel implements ChatModel {
     private static final long CHUNK_DELAY_MILLIS = 15;
 
     @Override
-    public ChatStream stream(ChatRequest request) {
+    public ChatStream stream(ChatRequest request, CancellationToken cancel) {
         String input = lastUserMessage(request.messages());
         String answer = chat(input);
         long promptTokens = request.messages().stream().mapToLong(m -> Tokens.estimate(m.text())).sum()
@@ -33,7 +34,7 @@ final class MockChatModel implements ChatModel {
             chunks.add(new ChatChunk.TextDelta(answer.substring(i, Math.min(answer.length(), i + 3))));
         }
         chunks.add(new ChatChunk.Finished(FinishReason.END_TURN, new TokenUsage(promptTokens, Tokens.estimate(answer))));
-        return new ScriptedStream(chunks, CHUNK_DELAY_MILLIS);
+        return new ScriptedStream(chunks, cancel, CHUNK_DELAY_MILLIS);
     }
 
     private static String chat(String input) {

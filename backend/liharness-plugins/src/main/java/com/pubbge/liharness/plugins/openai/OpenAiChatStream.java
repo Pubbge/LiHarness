@@ -3,6 +3,8 @@ package com.pubbge.liharness.plugins.openai;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pubbge.liharness.cancel.CancellationToken;
+import com.pubbge.liharness.kernel.Registration;
 import com.pubbge.liharness.llm.ChatChunk;
 import com.pubbge.liharness.llm.ChatException;
 import com.pubbge.liharness.llm.ChatStream;
@@ -10,6 +12,7 @@ import com.pubbge.liharness.llm.FinishReason;
 import com.pubbge.liharness.llm.TokenUsage;
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
@@ -19,19 +22,31 @@ import java.util.Optional;
  *
  * <p>结束标记 {@link ChatChunk.Finished} 在收到 {@code [DONE]} 或流结束时发出：用量通常在最后一个事件里单独到达，
  * 所以不能一看到 finish_reason 就结束。
+ *
+ * <p>超过 idleTimeout 没有收到任何数据时以 TIMEOUT 失败；取消令牌被取消时关闭连接，使阻塞的读取立即返回。
  */
 final class OpenAiChatStream implements ChatStream {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final BufferedReader body;
+    private final CancellationToken cancel;
+    private final Registration cancelHook;
+    private final Registration idleHook;
     private final Deque<ChatChunk> pending = new ArrayDeque<>();
     private String finishReason;
     private TokenUsage usage = TokenUsage.ZERO;
     private boolean finished;
+    private volatile boolean timedOut;
 
-    OpenAiChatStream(BufferedReader body) {
+    OpenAiChatStream(BufferedReader body, CancellationToken cancel, IdleWatch idleWatch, Duration idleTimeout) {
         this.body = body;
+        this.cancel = cancel;
+        this.cancelHook = cancel.onCancel(this::closeQuietly);
+        this.idleHook = idleWatch.watch(idleTimeout, () -> {
+            timedOut = true;
+            closeQuietly();
+        });
     }
 
     @Override
@@ -54,18 +69,22 @@ final class OpenAiChatStream implements ChatStream {
 
     @Override
     public void close() {
-        try {
-            body.close();
-        } catch (IOException e) {
-            // 关闭失败不影响结果：连接要么已经断开，要么会被垃圾回收
-        }
+        cancelHook.close();
+        idleHook.close();
+        closeQuietly();
     }
 
     private String readLine() {
         try {
-            return body.readLine();
+            String line = body.readLine();
+            IdleWatch.touch(idleHook);
+            return line;
         } catch (IOException e) {
-            throw new ChatException("读取模型输出时连接中断：" + e.getMessage(), e);
+            cancel.throwIfCancelled();
+            if (timedOut) {
+                throw new ChatException(ChatException.Kind.TIMEOUT, "模型长时间没有输出，连接已断开");
+            }
+            throw new ChatException(ChatException.Kind.NETWORK, "读取模型输出时连接中断：" + e.getMessage(), e);
         }
     }
 
@@ -74,10 +93,10 @@ final class OpenAiChatStream implements ChatStream {
         try {
             event = MAPPER.readTree(data);
         } catch (JsonProcessingException e) {
-            throw new ChatException("模型返回了无法解析的数据：" + abbreviate(data), e);
+            throw new ChatException(ChatException.Kind.PROTOCOL, "模型返回了无法解析的数据：" + abbreviate(data), e);
         }
         if (event.has("error")) {
-            throw new ChatException("模型服务报错：" + event.get("error").path("message").asText(event.get("error").toString()));
+            throw new ChatException(ChatException.Kind.SERVER, "模型服务报错：" + event.get("error").path("message").asText(event.get("error").toString()));
         }
         JsonNode usageNode = event.get("usage");
         if (usageNode != null && usageNode.isObject()) {
@@ -101,9 +120,21 @@ final class OpenAiChatStream implements ChatStream {
         }
         finished = true;
         if (finishReason == null) {
-            throw new ChatException("模型输出在结束之前中断了");
+            throw new ChatException(ChatException.Kind.NETWORK, "模型输出在结束之前中断了");
         }
-        pending.add(new ChatChunk.Finished("length".equals(finishReason) ? FinishReason.MAX_TOKENS : FinishReason.END_TURN, usage));
+        pending.add(new ChatChunk.Finished(reason(), usage));
+    }
+
+    private FinishReason reason() {
+        return "length".equals(finishReason) ? FinishReason.MAX_TOKENS : FinishReason.END_TURN;
+    }
+
+    private void closeQuietly() {
+        try {
+            body.close();
+        } catch (IOException e) {
+            // 关闭失败不影响结果：连接要么已经断开，要么会被垃圾回收
+        }
     }
 
     private static Optional<String> text(JsonNode node, String field) {

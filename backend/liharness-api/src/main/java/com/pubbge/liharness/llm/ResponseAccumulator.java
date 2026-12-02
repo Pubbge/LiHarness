@@ -19,7 +19,7 @@ final class ResponseAccumulator {
 
     ChatResponse toResponse() {
         if (finished == null) {
-            throw new ChatException("响应流在结束标记之前中断");
+            throw new ChatException(ChatException.Kind.PROTOCOL, "响应流在结束标记之前中断");
         }
         return new ChatResponse(text.toString(), reasoning.toString(), finished.reason(), finished.usage());
     }

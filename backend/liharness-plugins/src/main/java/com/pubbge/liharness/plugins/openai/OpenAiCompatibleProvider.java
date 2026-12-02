@@ -19,6 +19,7 @@ public final class OpenAiCompatibleProvider implements ModelProvider {
     private final OpenAiSettings.Provider settings;
     private final Function<String, String> environment;
     private final HttpClient http;
+    private final IdleWatch idleWatch = new IdleWatch();
 
     public OpenAiCompatibleProvider(OpenAiSettings.Provider settings, Function<String, String> environment, HttpClient http) {
         this.settings = settings;
@@ -67,7 +68,7 @@ public final class OpenAiCompatibleProvider implements ModelProvider {
         if (!settings.models().contains(model)) {
             throw new ConfigurationException(displayName() + " 下没有模型 " + model);
         }
-        return new OpenAiChatModel(http, endpoint(), apiKey().orElse(null), model);
+        return new OpenAiChatModel(http, endpoint(), apiKey().orElse(null), model, idleWatch);
     }
 
     /** API Key：从 apiKeyEnv 指定的环境变量读取。 */
