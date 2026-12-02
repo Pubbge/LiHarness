@@ -13,6 +13,7 @@ type Item = {
   streaming?: boolean;
   notice?: string;
   error?: string;
+  model?: string;
   usage?: TokenUsage;
 };
 
@@ -41,6 +42,7 @@ export function Chat() {
         return updateLast((i) => ({
           ...i,
           streaming: false,
+          model: e.model,
           usage: e.usage,
           notice: e.finishReason === "MAX_TOKENS" ? "回答达到输出长度上限被截断了" : undefined,
         }));
@@ -122,7 +124,7 @@ function AssistantMessage({ item }: { item: Item }) {
         {item.usage && (
           <div className="msg-actions">
             <span className="meta">
-              输入 {item.usage.input} / 输出 {item.usage.output} tokens
+              {item.model} · 输入 {item.usage.input} / 输出 {item.usage.output} tokens
             </span>
           </div>
         )}

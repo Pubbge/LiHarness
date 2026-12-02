@@ -1,4 +1,4 @@
-package com.pubbge.liharness.server.llm;
+package com.pubbge.liharness.llm;
 
 import java.util.Optional;
 import java.util.function.Consumer;

@@ -1,8 +1,9 @@
-package com.pubbge.liharness.server.openai;
+package com.pubbge.liharness.plugins.openai;
 
-import com.pubbge.liharness.server.llm.ChatException;
-import com.pubbge.liharness.server.llm.ChatStream;
-import com.pubbge.liharness.server.llm.Message;
+import com.pubbge.liharness.llm.ChatException;
+import com.pubbge.liharness.llm.ChatModel;
+import com.pubbge.liharness.llm.ChatRequest;
+import com.pubbge.liharness.llm.ChatStream;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,47 +15,38 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.List;
-import org.springframework.stereotype.Component;
 
 /** 以流式方式调用 OpenAI 兼容的 Chat Completions 接口。线程安全。 */
-@Component
-public class OpenAiChatModel {
+final class OpenAiChatModel implements ChatModel {
 
     /** 等待响应头的上限。慢模型生成第一个字之前可能要想很久，所以留得比较宽。 */
     private static final Duration RESPONSE_TIMEOUT = Duration.ofSeconds(120);
 
-    private final OpenAiProperties properties;
     private final HttpClient http;
+    private final URI endpoint;
+    private final String apiKey;
+    private final String model;
 
-    public OpenAiChatModel(OpenAiProperties properties) {
-        this.properties = properties;
-        this.http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15))
-            .version(HttpClient.Version.HTTP_1_1)
-            .build();
+    OpenAiChatModel(HttpClient http, URI endpoint, String apiKey, String model) {
+        this.http = http;
+        this.endpoint = endpoint;
+        this.apiKey = apiKey;
+        this.model = model;
     }
 
-    /**
-     * 发起一次调用并返回响应流。连接建立失败时直接抛出，建立之后的失败从流中抛出。
-     *
-     * @throws ChatException 没有配置 API Key、连接失败或服务端返回错误
-     */
-    public ChatStream stream(List<Message> messages) {
-        String apiKey = properties.apiKey();
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new ChatException("没有配置 API Key：设置环境变量 GLM_API_KEY 后重新启动");
-        }
-        HttpRequest request = HttpRequest.newBuilder(URI.create(properties.baseUrl() + "/chat/completions"))
+    @Override
+    public ChatStream stream(ChatRequest request) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint)
             .timeout(RESPONSE_TIMEOUT)
             .header("Content-Type", "application/json")
             .header("Accept", "text/event-stream")
-            .header("Authorization", "Bearer " + apiKey)
-            .POST(HttpRequest.BodyPublishers.ofString(OpenAiRequests.body(properties.model(), messages)))
-            .build();
+            .POST(HttpRequest.BodyPublishers.ofString(OpenAiRequests.body(model, request)));
+        if (apiKey != null) {
+            builder.header("Authorization", "Bearer " + apiKey);
+        }
         HttpResponse<InputStream> response;
         try {
-            response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            response = http.send(builder.build(), HttpResponse.BodyHandlers.ofInputStream());
         } catch (HttpTimeoutException e) {
             throw new ChatException("等待模型响应超时", e);
         } catch (IOException e) {

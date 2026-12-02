@@ -1,4 +1,4 @@
-package com.pubbge.liharness.server.llm;
+package com.pubbge.liharness.llm;
 
 /** 模型停止输出的原因。 */
 public enum FinishReason {

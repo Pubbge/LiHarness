@@ -1,4 +1,4 @@
-package com.pubbge.liharness.server.llm;
+package com.pubbge.liharness.llm;
 
 /** 把流片段拼装成 {@link ChatResponse}。 */
 final class ResponseAccumulator {

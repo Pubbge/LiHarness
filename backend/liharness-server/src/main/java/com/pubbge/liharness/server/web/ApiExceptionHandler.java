@@ -1,6 +1,7 @@
 package com.pubbge.liharness.server.web;
 
-import com.pubbge.liharness.server.llm.ChatException;
+import com.pubbge.liharness.kernel.ConfigurationException;
+import com.pubbge.liharness.llm.ChatException;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,12 @@ class ApiExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     ResponseEntity<Map<String, String>> badRequest(BadRequestException e) {
         return body(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /** 配置缺失或错误，例如模型没有 API Key。 */
+    @ExceptionHandler(ConfigurationException.class)
+    ResponseEntity<Map<String, String>> configuration(ConfigurationException e) {
+        return body(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
 
     /** 模型调用失败。 */

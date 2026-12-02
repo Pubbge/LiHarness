@@ -1,13 +1,13 @@
-package com.pubbge.liharness.server.openai;
+package com.pubbge.liharness.plugins.openai;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.pubbge.liharness.server.llm.ChatChunk;
-import com.pubbge.liharness.server.llm.ChatException;
-import com.pubbge.liharness.server.llm.ChatStream;
-import com.pubbge.liharness.server.llm.FinishReason;
-import com.pubbge.liharness.server.llm.TokenUsage;
+import com.pubbge.liharness.llm.ChatChunk;
+import com.pubbge.liharness.llm.ChatException;
+import com.pubbge.liharness.llm.ChatStream;
+import com.pubbge.liharness.llm.FinishReason;
+import com.pubbge.liharness.llm.TokenUsage;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayDeque;

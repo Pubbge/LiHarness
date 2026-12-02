@@ -10,7 +10,10 @@
     <packaging>pom</packaging>
     <name>LiHarness</name>
 
+    <!-- 依赖方向：server → plugins → api。插件只能看到 api -->
     <modules>
+        <module>backend/liharness-api</module>
+        <module>backend/liharness-plugins</module>
         <module>backend/liharness-server</module>
     </modules>
 
@@ -22,13 +25,23 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- 借用 Spring Boot 的版本清单统一管理第三方依赖的版本 -->
+            <!-- 只借用 Spring Boot 的版本清单统一管理 Jackson、SnakeYAML、JUnit 的版本，不会因此引入 Spring -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
                 <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.pubbge.liharness</groupId>
+                <artifactId>liharness-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.pubbge.liharness</groupId>
+                <artifactId>liharness-plugins</artifactId>
+                <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -57,6 +70,31 @@
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
                     <version>${spring-boot.version}</version>
+                </plugin>
+                <!-- 纯 Java 模块声明这个插件即可启用检查：一旦依赖了 Spring，构建失败 -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>3.5.0</version>
+                    <executions>
+                        <execution>
+                            <id>no-spring</id>
+                            <goals>
+                                <goal>enforce</goal>
+                            </goals>
+                            <configuration>
+                                <rules>
+                                    <bannedDependencies>
+                                        <excludes>
+                                            <exclude>org.springframework</exclude>
+                                            <exclude>org.springframework.*</exclude>
+                                        </excludes>
+                                        <message>${project.artifactId} 必须保持纯 Java，不能依赖 Spring</message>
+                                    </bannedDependencies>
+                                </rules>
+                            </configuration>
+                        </execution>
+                    </executions>
                 </plugin>
             </plugins>
         </pluginManagement>

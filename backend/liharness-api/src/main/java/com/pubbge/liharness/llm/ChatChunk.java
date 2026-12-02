@@ -1,4 +1,4 @@
-package com.pubbge.liharness.server.llm;
+package com.pubbge.liharness.llm;
 
 /** 响应流中的一个片段。 */
 public sealed interface ChatChunk {

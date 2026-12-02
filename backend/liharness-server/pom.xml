@@ -13,9 +13,13 @@
 
     <artifactId>liharness-server</artifactId>
     <name>LiHarness Server</name>
-    <description>Spring Boot 应用：HTTP 接口与进程生命周期。</description>
+    <description>Spring Boot 应用：组装模型服务商、HTTP 接口与进程生命周期。</description>
 
     <dependencies>
+        <dependency>
+            <groupId>com.pubbge.liharness</groupId>
+            <artifactId>liharness-plugins</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

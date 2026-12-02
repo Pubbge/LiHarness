@@ -21,5 +21,5 @@ export type FinishReason = "END_TURN" | "MAX_TOKENS";
 export type ChatEvent =
   | { type: "delta"; text: string }
   | { type: "reasoning"; text: string }
-  | { type: "done"; finishReason: FinishReason; usage: TokenUsage }
+  | { type: "done"; model: string; finishReason: FinishReason; usage: TokenUsage }
   | { type: "error"; message: string };

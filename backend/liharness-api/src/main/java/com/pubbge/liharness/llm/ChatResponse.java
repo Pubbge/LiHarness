@@ -1,4 +1,4 @@
-package com.pubbge.liharness.server.llm;
+package com.pubbge.liharness.llm;
 
 /** 一次模型调用拼装完成的回复。 */
 public record ChatResponse(String text, String reasoning, FinishReason finishReason, TokenUsage usage) {

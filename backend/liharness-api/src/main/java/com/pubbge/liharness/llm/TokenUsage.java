@@ -1,4 +1,4 @@
-package com.pubbge.liharness.server.llm;
+package com.pubbge.liharness.llm;
 
 /** 一次或多次模型调用消耗的 token 数。 */
 public record TokenUsage(long input, long output) {
