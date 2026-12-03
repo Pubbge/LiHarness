@@ -1,5 +1,6 @@
 package com.pubbge.liharness.tool;
 
+import com.pubbge.liharness.agent.AgentResult;
 import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.session.Session;
 import java.nio.file.Path;
@@ -22,4 +23,11 @@ public interface ToolContext {
 
     /** 报告进度，界面上会实时显示。耗时较长的工具应当定期调用。 */
     void progress(String message);
+
+    /**
+     * 把任务委派给另一个 Agent，在子会话中执行并等待结果。
+     *
+     * @throws IllegalArgumentException 没有这个 Agent
+     */
+    AgentResult delegate(String agent, String input);
 }

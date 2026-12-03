@@ -64,6 +64,13 @@ public sealed interface SessionEvent {
             implements SessionEvent {
     }
 
+    /** 本会话把一项任务委派给另一个 Agent，过程记录在子会话中。 */
+    record DelegationStarted(String childSessionId, String agent, String input) implements SessionEvent {
+    }
+
+    record DelegationFinished(String childSessionId, TurnOutcome outcome) implements SessionEvent {
+    }
+
     /** 回合结束。每个 {@link TurnStarted} 都恰好对应一个这条事件。 */
     record TurnFinished(String turnId, TurnOutcome outcome, String error, TokenUsage usage) implements SessionEvent {
     }

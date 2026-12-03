@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 观测面板与各种开关：面板状态、插件、工具禁用、人工审批。 */
+/** 观测面板与各种开关：面板状态、插件、Agent、工具禁用、人工审批。 */
 @RestController
 class ControlController {
 
@@ -68,6 +68,14 @@ class ControlController {
         return request.enabled() ? harness.plugins().enable(id) : harness.plugins().disable(id);
     }
 
+    @GetMapping("/api/agents")
+    List<AgentView> agents() {
+        return harness.agents().all().stream()
+            .map(agent -> new AgentView(agent.name(), agent.description(), harness.turns().missingDependencies(agent)))
+            .sorted((a, b) -> a.name().equals("default") ? -1 : b.name().equals("default") ? 1 : a.name().compareTo(b.name()))
+            .toList();
+    }
+
     /** 禁用或恢复一个工具。禁用后模型仍能看到它，但调用会被工具守卫拒绝。 */
     @PutMapping("/api/tools/{name}")
     ResponseEntity<Void> setToolEnabled(@PathVariable String name, @RequestBody Switch request) {
@@ -104,6 +112,9 @@ class ControlController {
     }
 
     record Switch(boolean enabled) {
+    }
+
+    record AgentView(String name, String description, List<String> missingDependencies) {
     }
 
     record Decision(boolean approved, boolean trustSession) {

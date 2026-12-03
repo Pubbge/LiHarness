@@ -1,10 +1,12 @@
 package com.pubbge.liharness.plugins.agentloop;
 
 import com.pubbge.liharness.agent.Agent;
+import com.pubbge.liharness.agent.AgentProfile;
+import com.pubbge.liharness.agent.AgentResult;
 import com.pubbge.liharness.agent.AgentRun;
+import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.guard.ContentGuard;
 import com.pubbge.liharness.kernel.Extensions;
-import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.llm.ChatChunk;
 import com.pubbge.liharness.llm.ChatRequest;
 import com.pubbge.liharness.llm.ChatResponse;
@@ -13,17 +15,16 @@ import com.pubbge.liharness.llm.Message;
 import com.pubbge.liharness.llm.ModelCatalog;
 import com.pubbge.liharness.llm.ResolvedModel;
 import com.pubbge.liharness.llm.Tokens;
-import com.pubbge.liharness.prompt.PromptContext;
-import com.pubbge.liharness.prompt.SystemPromptAssembler;
 import com.pubbge.liharness.llm.ToolCall;
 import com.pubbge.liharness.llm.ToolSpec;
+import com.pubbge.liharness.prompt.PromptContext;
+import com.pubbge.liharness.prompt.SystemPromptAssembler;
 import com.pubbge.liharness.session.ContextUsage;
 import com.pubbge.liharness.session.LiveUpdate;
 import com.pubbge.liharness.session.Session;
 import com.pubbge.liharness.session.SessionEvent;
 import com.pubbge.liharness.session.TurnOutcome;
 import com.pubbge.liharness.tool.ToolContext;
-import com.pubbge.liharness.tool.ToolFilter;
 import com.pubbge.liharness.tool.ToolInvoker;
 import com.pubbge.liharness.tool.ToolResult;
 import java.nio.file.Path;
@@ -32,7 +33,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 通用的对话 Agent：调用模型 → 执行它要求的工具 → 把结果追加进会话 → 再调用模型，
+ * 按一份 {@link AgentProfile} 运行的 Agent：调用模型 → 执行它要求的工具 → 把结果追加进会话 → 再调用模型，
  * 直到模型不再要求调用工具、达到最大步数或被取消。
  *
  * <p>无状态：每一步都从会话日志投影出消息，同一实例可以同时服务多个会话。
@@ -42,15 +43,15 @@ final class AgentLoop implements Agent {
 
     static final String OUTPUT_REPLACED = "（输出守卫）该回答命中了敏感规则，已被替换。";
 
-    private final int maxSteps;
+    private final AgentProfile profile;
     private final ModelCatalog models;
     private final ToolInvoker tools;
     private final SystemPromptAssembler prompts;
     private final Extensions<ContentGuard> guards;
 
-    AgentLoop(int maxSteps, ModelCatalog models, ToolInvoker tools, SystemPromptAssembler prompts,
+    AgentLoop(AgentProfile profile, ModelCatalog models, ToolInvoker tools, SystemPromptAssembler prompts,
             Extensions<ContentGuard> guards) {
-        this.maxSteps = maxSteps;
+        this.profile = profile;
         this.models = models;
         this.tools = tools;
         this.prompts = prompts;
@@ -59,22 +60,23 @@ final class AgentLoop implements Agent {
 
     @Override
     public String name() {
-        return "default";
+        return profile.name();
     }
 
     @Override
     public String description() {
-        return "通用助手：对话、调用工具完成任务";
+        return profile.description();
     }
 
     @Override
     public void run(AgentRun run) {
         Session session = run.session();
-        ResolvedModel model = models.resolve(models.defaultModel());
-        for (int step = 1; step <= maxSteps; step++) {
+        ResolvedModel model = models.resolve(profile.model() == null ? models.defaultModel() : profile.model());
+        for (int step = 1; step <= profile.maxSteps(); step++) {
             run.cancel().throwIfCancelled();
-            String system = prompts.assemble(new PromptContext(name(), "", run.workspace(), session, run.input()));
-            List<ToolSpec> specs = tools.specs(ToolFilter.ALL);
+            String system = prompts.assemble(new PromptContext(name(), profile.instructions(), run.workspace(), session,
+                run.input()));
+            List<ToolSpec> specs = tools.specs(profile.tools());
             List<Message> messages = session.messages();
             ChatRequest request = new ChatRequest(system, messages, specs, model.info().maxOutputTokens());
             session.append(new SessionEvent.ModelCalled(step, model.id().toString(), measure(system, specs, messages)), name());
@@ -95,14 +97,14 @@ final class AgentLoop implements Agent {
             }
         }
         run.endWith(TurnOutcome.MAX_STEPS,
-            "已达到单回合最大步数 " + maxSteps + "，回合被中止。可以回复“继续”让它接着做。");
+            "已达到单回合最大步数 " + profile.maxSteps() + "，回合被中止。可以回复“继续”让它接着做。");
     }
 
     private void runTool(AgentRun run, ToolCall call) {
         Session session = run.session();
         session.publish(new LiveUpdate.ToolCallStarted(call.id(), call.name(), call.arguments()));
         long start = System.nanoTime();
-        ToolResult result = tools.invoke(call, ToolFilter.ALL, new LoopToolContext(run, call.id()));
+        ToolResult result = tools.invoke(call, profile.tools(), new LoopToolContext(run, call.id()));
         session.append(new SessionEvent.ToolCallFinished(call.id(), call.name(), result,
             Duration.ofNanos(System.nanoTime() - start)), name());
     }
@@ -162,7 +164,7 @@ final class AgentLoop implements Agent {
             new ContextUsage.Part(assistants, assistantTokens), new ContextUsage.Part(results, resultTokens));
     }
 
-    /** 交给工具的运行环境：进度推给界面。 */
+    /** 交给工具的运行环境：进度推给界面，委派交给本次运行。 */
     private record LoopToolContext(AgentRun run, String callId) implements ToolContext {
 
         @Override
@@ -188,6 +190,11 @@ final class AgentLoop implements Agent {
         @Override
         public void progress(String message) {
             run.session().publish(new LiveUpdate.ToolProgress(callId, message));
+        }
+
+        @Override
+        public AgentResult delegate(String agent, String input) {
+            return run.delegate(agent, input);
         }
     }
 }

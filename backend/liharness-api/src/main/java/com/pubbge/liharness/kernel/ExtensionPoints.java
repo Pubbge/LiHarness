@@ -33,7 +33,7 @@ public final class ExtensionPoints {
     /** 观测面板的数据来源。 */
     public static final ExtensionPoint<Inspector> INSPECTOR = ExtensionPoint.of("inspector", Inspector.class);
 
-    /** 可以在会话中选用的 Agent。 */
+    /** 可以在会话中选用、也可以被其他 Agent 委派的 Agent。 */
     public static final ExtensionPoint<Agent> AGENT = ExtensionPoint.of("agent", Agent.class);
 
     private ExtensionPoints() {

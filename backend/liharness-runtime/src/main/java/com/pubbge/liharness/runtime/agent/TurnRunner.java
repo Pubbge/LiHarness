@@ -3,11 +3,13 @@ package com.pubbge.liharness.runtime.agent;
 import com.pubbge.liharness.agent.Agent;
 import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.guard.ContentGuard;
+import com.pubbge.liharness.kernel.ConfigurationException;
 import com.pubbge.liharness.kernel.Extensions;
 import com.pubbge.liharness.session.Session;
 import com.pubbge.liharness.session.Sessions;
 import com.pubbge.liharness.session.TurnOutcome;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,11 +37,12 @@ public final class TurnRunner implements AutoCloseable {
         this.sessions = sessions;
         this.agents = agents;
         this.executor = executor;
-        this.execution = new TurnExecution(guards, workspace);
+        this.execution = new TurnExecution(sessions, agents, guards, executor, workspace);
     }
 
     /**
      * @throws IllegalArgumentException 会话或 Agent 不存在
+     * @throws ConfigurationException   Agent 依赖的其他 Agent 不存在，消息会列出缺少的名字
      * @throws IllegalStateException    该会话已有进行中的回合
      */
     public RunningTurn start(String sessionId, String agentName, String input) {
@@ -47,6 +50,10 @@ public final class TurnRunner implements AutoCloseable {
             .orElseThrow(() -> new IllegalArgumentException("没有 id 为 " + sessionId + " 的会话"));
         Agent agent = agents.find(agentName)
             .orElseThrow(() -> new IllegalArgumentException("没有名为 " + agentName + " 的 Agent"));
+        List<String> missing = missingDependencies(agent);
+        if (!missing.isEmpty()) {
+            throw new ConfigurationException(agentName + " 无法运行：缺少 " + String.join("、", missing));
+        }
         RunningTurn turn = new RunningTurn(UUID.randomUUID().toString(), sessionId, agentName,
             new CancellationToken(), new CompletableFuture<>());
         if (bySession.putIfAbsent(sessionId, turn) != null) {
@@ -81,6 +88,11 @@ public final class TurnRunner implements AutoCloseable {
         return Optional.ofNullable(bySession.get(sessionId));
     }
 
+    /** Agent 声明依赖、但当前不存在的其他 Agent。 */
+    public List<String> missingDependencies(Agent agent) {
+        return agent.dependsOn().stream().filter(name -> agents.find(name).isEmpty()).sorted().toList();
+    }
+
     /** 取消全部进行中的回合，最多等待 5 秒让它们结束。 */
     @Override
     public void close() {
@@ -96,7 +108,7 @@ public final class TurnRunner implements AutoCloseable {
     private void run(Session session, Agent agent, RunningTurn turn, String input) {
         TurnOutcome outcome = TurnOutcome.FAILED;
         try {
-            outcome = execution.execute(session, agent, turn.turnId(), input, turn.cancel()).outcome();
+            outcome = execution.execute(session, agent, turn.turnId(), input, turn.cancel(), true).outcome();
         } finally {
             release(turn);
             turn.outcome().complete(outcome);
