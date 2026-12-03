@@ -6,6 +6,7 @@ import com.pubbge.liharness.kernel.Extensions;
 import com.pubbge.liharness.session.Session;
 import com.pubbge.liharness.session.Sessions;
 import com.pubbge.liharness.session.TurnOutcome;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,11 +29,11 @@ public final class TurnRunner implements AutoCloseable {
     private final Map<String, RunningTurn> byTurn = new ConcurrentHashMap<>();
     private final Map<String, RunningTurn> bySession = new ConcurrentHashMap<>();
 
-    public TurnRunner(Sessions sessions, Extensions<Agent> agents, ExecutorService executor) {
+    public TurnRunner(Sessions sessions, Extensions<Agent> agents, ExecutorService executor, Path workspace) {
         this.sessions = sessions;
         this.agents = agents;
         this.executor = executor;
-        this.execution = new TurnExecution();
+        this.execution = new TurnExecution(workspace);
     }
 
     /**

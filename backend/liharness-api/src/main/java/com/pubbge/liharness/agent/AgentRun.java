@@ -3,6 +3,7 @@ package com.pubbge.liharness.agent;
 import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.session.Session;
 import com.pubbge.liharness.session.TurnOutcome;
+import java.nio.file.Path;
 
 /** 一次 Agent 运行的上下文，由内核创建。 */
 public interface AgentRun {
@@ -13,6 +14,8 @@ public interface AgentRun {
     Session session();
 
     String input();
+
+    Path workspace();
 
     CancellationToken cancel();
 

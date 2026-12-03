@@ -39,6 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class Harness implements AutoCloseable {
 
+    private final Path workspace;
     private final SettingsFile settings;
     private final CredentialsFile credentials;
     private final EventBus events;
@@ -50,6 +51,7 @@ public final class Harness implements AutoCloseable {
     private final TurnRunner turns;
 
     private Harness(Builder builder) {
+        this.workspace = builder.workspace;
         this.settings = new SettingsFile(builder.home.resolve("settings.yaml"));
         this.credentials = new CredentialsFile(builder.home.resolve(".credentials.yaml"));
         this.events = new EventBus();
@@ -58,7 +60,7 @@ public final class Harness implements AutoCloseable {
         this.sessions = new EventSourcedSessions(services, events, Clock.systemUTC());
         this.models = new ProviderModelCatalog(extensions.extensions(ExtensionPoints.MODEL_PROVIDER), settings);
         this.turns = new TurnRunner(sessions, extensions.extensions(ExtensionPoints.AGENT),
-            Executors.newCachedThreadPool(new TurnThreads()));
+            Executors.newCachedThreadPool(new TurnThreads()), workspace);
         this.plugins = new PluginHost(extensions, services, events, settings, credentials,
             builder.home.resolve("plugins"));
 
@@ -71,6 +73,10 @@ public final class Harness implements AutoCloseable {
 
     public static Builder builder() {
         return new Builder();
+    }
+
+    public Path workspace() {
+        return workspace;
     }
 
     public SettingsFile settings() {
@@ -125,6 +131,7 @@ public final class Harness implements AutoCloseable {
     public static final class Builder {
 
         private Path home;
+        private Path workspace;
         private final List<Plugin> plugins = new ArrayList<>();
 
         private Builder() {
@@ -136,6 +143,11 @@ public final class Harness implements AutoCloseable {
             return this;
         }
 
+        public Builder workspace(Path workspace) {
+            this.workspace = workspace;
+            return this;
+        }
+
         /** 按给定顺序安装。 */
         public Builder plugins(List<? extends Plugin> plugins) {
             this.plugins.addAll(plugins);
@@ -144,6 +156,7 @@ public final class Harness implements AutoCloseable {
 
         public Harness start() {
             Objects.requireNonNull(home, "home");
+            Objects.requireNonNull(workspace, "workspace");
             return new Harness(this);
         }
     }

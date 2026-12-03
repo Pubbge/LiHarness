@@ -3,11 +3,13 @@ package com.pubbge.liharness.plugins;
 import com.pubbge.liharness.kernel.Plugin;
 import com.pubbge.liharness.plugins.agentloop.AgentLoopPlugin;
 import com.pubbge.liharness.plugins.calculator.CalculatorPlugin;
+import com.pubbge.liharness.plugins.filesystem.FilesystemPlugin;
 import com.pubbge.liharness.plugins.jsonlstore.JsonlStorePlugin;
 import com.pubbge.liharness.plugins.mock.MockPlugin;
 import com.pubbge.liharness.plugins.openai.OpenAiPlugin;
 import com.pubbge.liharness.plugins.time.TimePlugin;
 import com.pubbge.liharness.plugins.weather.WeatherPlugin;
+import com.pubbge.liharness.plugins.web.WebPlugin;
 import java.util.List;
 
 /** 随应用发布的插件。顺序只决定安装顺序，启动顺序由 {@link Plugin#requires()} 决定。 */
@@ -24,6 +26,8 @@ public final class BuiltinPlugins {
             new TimePlugin(),
             new CalculatorPlugin(),
             new WeatherPlugin(),
+            new FilesystemPlugin(),
+            new WebPlugin(),
             new AgentLoopPlugin());
     }
 }

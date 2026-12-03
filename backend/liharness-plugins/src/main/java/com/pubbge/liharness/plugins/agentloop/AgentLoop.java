@@ -22,6 +22,7 @@ import com.pubbge.liharness.tool.ToolContext;
 import com.pubbge.liharness.tool.ToolFilter;
 import com.pubbge.liharness.tool.ToolInvoker;
 import com.pubbge.liharness.tool.ToolResult;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 
@@ -146,6 +147,11 @@ final class AgentLoop implements Agent {
         @Override
         public String turnId() {
             return run.turnId();
+        }
+
+        @Override
+        public Path workspace() {
+            return run.workspace();
         }
 
         @Override

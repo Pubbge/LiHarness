@@ -2,6 +2,7 @@ package com.pubbge.liharness.tool;
 
 import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.session.Session;
+import java.nio.file.Path;
 
 /** 一次工具调用的运行环境。 */
 public interface ToolContext {
@@ -13,6 +14,9 @@ public interface ToolContext {
 
     /** 这次工具调用的 id，对应模型给出的 {@code ToolCall#id()}。 */
     String callId();
+
+    /** 当前工作区。文件类工具把相对路径解析到这里，且不得访问它之外的路径。 */
+    Path workspace();
 
     CancellationToken cancel();
 

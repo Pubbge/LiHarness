@@ -20,6 +20,7 @@ server:
 
 liharness:
   data-dir: ${user.home}/.liharness
+  workspace: ${user.home}
   token: ${LIHARNESS_TOKEN:}
   parent-pid: ${LIHARNESS_PARENT_PID:}
 

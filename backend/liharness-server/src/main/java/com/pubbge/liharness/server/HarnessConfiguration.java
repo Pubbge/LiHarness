@@ -15,6 +15,7 @@ class HarnessConfiguration {
     Harness harness(ServerProperties properties) {
         return Harness.builder()
             .home(properties.dataDir())
+            .workspace(properties.workspace())
             .plugins(BuiltinPlugins.all())
             .start();
     }

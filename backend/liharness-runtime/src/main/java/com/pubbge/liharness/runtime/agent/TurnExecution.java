@@ -9,6 +9,7 @@ import com.pubbge.liharness.session.SessionEntry;
 import com.pubbge.liharness.session.SessionEvent;
 import com.pubbge.liharness.session.TurnOutcome;
 import java.lang.System.Logger.Level;
+import java.nio.file.Path;
 
 /**
  * 在一个会话里执行一个回合：追加回合开始与用户输入 → 运行 Agent → 追加回合结束。
@@ -23,12 +24,18 @@ final class TurnExecution {
     record Result(TurnOutcome outcome, String text, String error) {
     }
 
+    final Path workspace;
+
+    TurnExecution(Path workspace) {
+        this.workspace = workspace;
+    }
+
     Result execute(Session session, Agent agent, String turnId, String input, CancellationToken cancel) {
         long start = session.append(new SessionEvent.TurnStarted(turnId, agent.name()), agent.name()).sequence();
         session.append(new SessionEvent.UserMessage(input), null);
         TurnOutcome outcome;
         String error;
-        SessionAgentRun run = new SessionAgentRun(turnId, session, input, cancel);
+        SessionAgentRun run = new SessionAgentRun(this, turnId, session, input, cancel);
         try {
             cancel.throwIfCancelled();
             agent.run(run);
