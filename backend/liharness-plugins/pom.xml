@@ -32,6 +32,12 @@
             <groupId>org.yaml</groupId>
             <artifactId>snakeyaml</artifactId>
         </dependency>
+        <!-- 只在测试中使用：端到端测试需要真实的内核来装载插件 -->
+        <dependency>
+            <groupId>com.pubbge.liharness</groupId>
+            <artifactId>liharness-runtime</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
