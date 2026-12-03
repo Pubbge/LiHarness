@@ -663,36 +663,6 @@ code {
   animation: pulse 1s steps(2) infinite;
 }
 
-/* 思考过程：默认折叠，只有标题按钮 */
-.reasoning {
-  margin-bottom: 8px;
-}
-
-.reasoning button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.reasoning button:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.reasoning-text {
-  margin-top: 6px;
-  padding: 8px 12px;
-  border-left: 2px solid var(--border-strong);
-  color: var(--text-2);
-  font-size: 13px;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
 .thinking {
   display: flex;
   gap: 4px;

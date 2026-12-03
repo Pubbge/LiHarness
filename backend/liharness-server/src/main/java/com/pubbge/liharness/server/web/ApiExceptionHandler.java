@@ -8,7 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** 把异常映射成 HTTP 状态码，响应体为 {@code {"message": "..."}}，前端原样展示。 */
+/** 把内核抛出的异常映射成 HTTP 状态码，响应体为 {@code {"message": "..."}}，前端原样展示。 */
 @RestControllerAdvice
 class ApiExceptionHandler {
 
@@ -17,10 +17,16 @@ class ApiExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    /** 引用的回合、插件不存在。 */
+    /** 引用的会话、回合、Agent、插件不存在。 */
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<Map<String, String>> notFound(IllegalArgumentException e) {
         return body(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    /** 状态冲突，例如会话已有进行中的回合。 */
+    @ExceptionHandler(IllegalStateException.class)
+    ResponseEntity<Map<String, String>> conflict(IllegalStateException e) {
+        return body(HttpStatus.CONFLICT, e.getMessage());
     }
 
     /** 配置缺失或错误，例如模型没有 API Key。 */
@@ -29,7 +35,7 @@ class ApiExceptionHandler {
         return body(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
 
-    /** 模型调用失败。 */
+    /** 测试连接等直接调用模型的接口失败。 */
     @ExceptionHandler(ChatException.class)
     ResponseEntity<Map<String, String>> model(ChatException e) {
         return body(HttpStatus.BAD_GATEWAY, e.getMessage());

@@ -5,6 +5,9 @@ spring:
     banner-mode: off
   lifecycle:
     timeout-per-shutdown-phase: 5s
+  mvc:
+    async:
+      request-timeout: -1       # SSE 连接不设超时，由心跳检测断开
   jackson:
     serialization:
       write-dates-as-timestamps: false       # 时间写成 ISO-8601 字符串

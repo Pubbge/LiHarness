@@ -1,31 +1,41 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { BackendStatus } from "./api/types";
 import { getModels, selectModel, type ModelsOverview } from "./api/models";
 import { Chat } from "./Chat";
 import { Logo } from "./components/Icon";
+import { Sidebar } from "./components/Sidebar";
+import { Observe } from "./observe/Observe";
 import { SettingsPage } from "./settings/SettingsPage";
+import { useSessions } from "./state/sessions";
 import "./App.css";
+
+const OBSERVE_WIDTH = { min: 300, max: 640, initial: 380 };
 
 export default function App() {
   const [status, setStatus] = useState<BackendStatus>({ state: "starting" });
   // 模型设置：输入框的模型选择器和设置页共用一份，任何一边改了另一边马上看到
   const [models, setModels] = useState<ModelsOverview>();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [modelError, setModelError] = useState<string>();
+  const [observeWidth, setObserveWidth] = useState(OBSERVE_WIDTH.initial);
   const ready = status.state === "ready";
+  const { refreshList, refreshPanels } = useSessions();
 
   // 后端就绪后读一次；窗口重新获得焦点时再读一次（你可能刚用编辑器改过 settings.yaml）
   useEffect(() => {
     if (!ready) return;
     const load = () => {
       getModels().then(setModels).catch((e) => setModelError(String(e)));
+      void refreshPanels();
     };
     load();
+    void refreshList();
     window.addEventListener("focus", load);
     return () => window.removeEventListener("focus", load);
-  }, [ready]);
+  }, [ready, refreshList, refreshPanels]);
 
   async function choose(model: string) {
     try {
@@ -64,7 +74,8 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app with-observe" style={{ ["--observe-width" as string]: `${observeWidth}px` }}>
+      <Sidebar status={status} collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} onOpenSettings={() => setSettingsOpen(true)} />
       <Chat
         models={models}
         modelError={modelError}
@@ -72,7 +83,32 @@ export default function App() {
         onSelectModel={(m) => void choose(m)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
+      <Resizer width={observeWidth} onResize={setObserveWidth} />
+      <Observe />
     </div>
+  );
+}
+
+/** 拖拽调整右侧观测面板的宽度 */
+function Resizer({ width, onResize }: { width: number; onResize: (w: number) => void }) {
+  const start = useRef<{ x: number; width: number } | null>(null);
+  return (
+    <div
+      className="observe-resizer"
+      title="拖动调整面板宽度"
+      onPointerDown={(e) => {
+        start.current = { x: e.clientX, width };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (!start.current) return;
+        const next = start.current.width + (start.current.x - e.clientX);
+        onResize(Math.min(OBSERVE_WIDTH.max, Math.max(OBSERVE_WIDTH.min, next)));
+      }}
+      onPointerUp={() => {
+        start.current = null;
+      }}
+    />
   );
 }
 

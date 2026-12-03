@@ -20,7 +20,7 @@ class HarnessTest {
     @Test
     void builtinPluginsStartActive() {
         try (Harness harness = Harness.builder().home(home).plugins(BuiltinPlugins.all()).start()) {
-            assertEquals(2, harness.plugins().statuses().size());
+            assertEquals(BuiltinPlugins.all().size(), harness.plugins().statuses().size());
             assertTrue(harness.plugins().statuses().stream().allMatch(s -> s.state() == PluginState.ACTIVE));
         }
     }

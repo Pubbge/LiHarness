@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 // 能访问哪些地址由 capabilities/default.json 里的白名单决定（只允许 127.0.0.1）。
 import { fetch } from "@tauri-apps/plugin-http";
 import { readSse } from "./sse";
-import type { BackendInfo, BackendStatus, ChatEvent, ChatLine } from "./types";
+import type { AgentView, BackendInfo, BackendStatus, Entry, LiveUpdate, SessionEvent, SessionView, StateView } from "./types";
 
 /** 向 Rust 查询后端的地址和令牌 */
 async function backend(): Promise<BackendInfo> {
@@ -46,19 +46,55 @@ export const json = (method: string, data?: unknown): RequestInit => ({
   body: data === undefined ? undefined : JSON.stringify(data),
 });
 
-/**
- * 把整段对话发给后端，模型的回答以事件形式逐段交给 onEvent，流结束时 resolve。
- * 连接模型失败时后端直接返回错误响应，这里抛出带后端说明的错误。
- */
-export async function chat(messages: ChatLine[], onEvent: (e: ChatEvent) => void): Promise<void> {
-  const res = await apiFetch("/api/chat", {
-    ...json("POST", { messages }),
-    // 失败时后端返回 JSON，两种都要声明可以接受
-    headers: { "Content-Type": "application/json", Accept: "text/event-stream, application/json" },
-  });
-  if (!res.ok) throw new Error(await errorMessage(res));
-  await readSse(res, (m) => onEvent({ ...JSON.parse(m.data), type: m.event } as ChatEvent));
+// ---------------- 会话 ----------------
+
+export const listSessions = () => call<SessionView[]>("/api/sessions");
+export const createSession = () => call<SessionView>("/api/sessions", { method: "POST" });
+export const deleteSession = (id: string) => call<void>(`/api/sessions/${id}`, { method: "DELETE" });
+export const deleteAllSessions = () => call<void>("/api/sessions", { method: "DELETE" });
+export const renameSession = (id: string, title: string) => call<SessionView>(`/api/sessions/${id}`, json("PATCH", { title }));
+export const clearSession = (id: string) => call<void>(`/api/sessions/${id}/clear`, { method: "POST" });
+
+export const startTurn = (sessionId: string, input: string, agent?: string) =>
+  call<{ turnId: string }>(`/api/sessions/${sessionId}/turns`, json("POST", { input, agent }));
+export const cancelTurn = (turnId: string) => call<void>(`/api/turns/${turnId}`, { method: "DELETE" });
+
+/** 后端推送的会话记录的原始形态：事件字段放在 event 里，类型名单独放在 type 里 */
+type WireEntry = { sessionId: string; sequence: number; at: string; agent: string | null; type: string; event: Record<string, unknown> };
+type WireLive = { sessionId: string; type: string; update: Record<string, unknown> };
+
+export function toEntry(wire: WireEntry): Entry {
+  return { sessionId: wire.sessionId, sequence: wire.sequence, at: wire.at, agent: wire.agent, event: { ...wire.event, type: wire.type } as SessionEvent };
 }
 
-/** 请求停止一个回合 */
-export const cancelTurn = (turnId: string) => call<void>(`/api/turns/${turnId}`, { method: "DELETE" });
+export function toLive(wire: WireLive): LiveUpdate {
+  return { ...wire.update, type: wire.type } as LiveUpdate;
+}
+
+/**
+ * 订阅会话：先收到序号大于 after 的历史记录，之后是新记录和实时进度。
+ * 连接断开时 resolve；调用方用 signal 主动取消。
+ */
+export async function subscribe(
+  sessionId: string,
+  after: number,
+  handlers: { entry: (e: Entry) => void; live: (u: LiveUpdate) => void },
+  signal: AbortSignal,
+): Promise<void> {
+  const res = await apiFetch(`/api/sessions/${sessionId}/events?after=${after}`, { headers: { Accept: "text/event-stream" }, signal });
+  if (!res.ok) throw new Error(await errorMessage(res));
+  await readSse(res, (m) => {
+    if (m.event === "entry") handlers.entry(toEntry(JSON.parse(m.data) as WireEntry));
+    else if (m.event === "live") handlers.live(toLive(JSON.parse(m.data) as WireLive));
+  });
+}
+
+// ---------------- 观测面板与开关 ----------------
+
+export const getState = (sessionId: string | null) => call<StateView>(`/api/state${sessionId ? `?sessionId=${sessionId}` : ""}`);
+export const listAgents = () => call<AgentView[]>("/api/agents");
+export const setToolEnabled = (name: string, enabled: boolean) => call<void>(`/api/tools/${encodeURIComponent(name)}`, json("PUT", { enabled }));
+export const decideApproval = (requestId: string, approved: boolean, trustSession = false) =>
+  call<void>(`/api/approvals/${requestId}`, json("POST", { approved, trustSession }));
+export const saveMcpServer = (id: string, command: string) => call<void>(`/api/mcp/servers/${encodeURIComponent(id)}`, json("PUT", { command }));
+export const deleteMcpServer = (id: string) => call<void>(`/api/mcp/servers/${encodeURIComponent(id)}`, { method: "DELETE" });

@@ -1,6 +1,8 @@
 package com.pubbge.liharness.plugins;
 
 import com.pubbge.liharness.kernel.Plugin;
+import com.pubbge.liharness.plugins.agentloop.AgentLoopPlugin;
+import com.pubbge.liharness.plugins.memorystore.MemoryStorePlugin;
 import com.pubbge.liharness.plugins.mock.MockPlugin;
 import com.pubbge.liharness.plugins.openai.OpenAiPlugin;
 import java.util.List;
@@ -13,7 +15,9 @@ public final class BuiltinPlugins {
 
     public static List<Plugin> all() {
         return List.of(
+            new MemoryStorePlugin(),
             new MockPlugin(),
-            new OpenAiPlugin());
+            new OpenAiPlugin(),
+            new AgentLoopPlugin());
     }
 }

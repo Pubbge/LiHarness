@@ -1,0 +1,474 @@
+/*
+ * 观测面板与对话区新增元素的样式。颜色全部取自 App.css 的主题变量，亮色、暗色主题自动切换。
+ */
+
+.app.with-observe {
+  display: flex;
+}
+.app.with-observe > .main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---------- 面板骨架 ---------- */
+
+.observe {
+  width: var(--observe-width, 380px);
+  flex: 0 0 auto;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 14px 14px 32px;
+  box-sizing: border-box;
+  border-left: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.observe-resizer {
+  width: 5px;
+  margin-right: -5px;
+  cursor: col-resize;
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+}
+.observe-resizer:hover {
+  background: var(--accent-soft);
+}
+.obs-section h4 {
+  margin: 14px 2px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.obs-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel);
+}
+.obs-empty,
+.obs-meta,
+.obs-kv {
+  margin: 4px 0;
+  line-height: 1.55;
+}
+.obs-empty,
+.obs-meta {
+  color: var(--muted);
+}
+.obs-meta.warn {
+  color: var(--warn);
+}
+
+/* ---------- 时序图 ---------- */
+
+.seq-tools {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+.seq-tools button,
+.seq-lightbox-head button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  padding: 1px 7px;
+  cursor: pointer;
+}
+.seq-box {
+  width: 100%;
+  overflow-x: auto;
+  padding-top: 14px;
+}
+.seq-svg {
+  display: block;
+}
+.seq-lane {
+  font-size: 12px;
+  font-weight: 600;
+  fill: currentColor;
+}
+.seq-lifeline {
+  stroke: var(--border-strong);
+  stroke-dasharray: 3 4;
+}
+.seq-label {
+  font-size: 11px;
+}
+.seq-pulse {
+  fill: var(--good);
+  animation: seq-pulse 1s ease-in-out infinite;
+}
+@keyframes seq-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.seq-legend {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.seq-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-top: 2px solid var(--accent);
+}
+.seq-legend .return::before {
+  border-top: 2px dashed var(--muted);
+}
+.seq-legend .block::before {
+  border-top-color: var(--bad);
+}
+.seq-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.seq-lightbox-body {
+  max-height: 90vh;
+  overflow: auto;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+}
+.seq-lightbox-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+/* ---------- 上下文与压缩 ---------- */
+
+.ctx-total {
+  margin: 0 0 8px;
+}
+.ctx-row {
+  display: grid;
+  grid-template-columns: 98px 1fr 74px;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0;
+}
+.ctx-label em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+}
+.ctx-bar,
+.water {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+  display: block;
+}
+.ctx-bar i,
+.water i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.ctx-bar .ctx-systemPrompt {
+  background: #7c3aed;
+}
+.ctx-bar .ctx-tools {
+  background: var(--warn);
+}
+.ctx-bar .ctx-user {
+  background: var(--accent);
+}
+.ctx-bar .ctx-assistant {
+  background: var(--good);
+}
+.ctx-bar .ctx-toolResults {
+  background: #db2777;
+}
+.ctx-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.water {
+  margin: 8px 0 2px;
+}
+.water i {
+  background: var(--good);
+  transition: width 0.3s;
+}
+.water i.full {
+  background: var(--bad);
+}
+
+/* ---------- 护栏、工具、记忆、待办、技能、MCP ---------- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+.chip-s {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 11px;
+}
+.chip-s.danger {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.chip-s.ok {
+  color: var(--good);
+  border-color: var(--good);
+}
+.tool-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  cursor: pointer;
+}
+.tool-row.off code {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.kv-list {
+  margin: 0;
+}
+.kv-list div {
+  display: flex;
+  gap: 8px;
+  padding: 2px 0;
+}
+.kv-list dt {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kv-list dd {
+  margin: 0;
+}
+.todo-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+.todo-list li {
+  padding: 2px 0;
+}
+.todo-list li.done {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.skill-row {
+  padding: 4px 0 6px;
+  border-bottom: 1px dashed var(--border);
+}
+.skill-row p {
+  margin: 2px 0;
+}
+.skill-row.active b {
+  color: var(--good);
+}
+.mcp-row {
+  padding: 4px 0 6px;
+  border-bottom: 1px dashed var(--border);
+}
+.mcp-row code {
+  font-size: 11px;
+  color: var(--muted);
+}
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+.dot.ok {
+  background: var(--good);
+}
+.mcp-input {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mcp-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.mcp-input button,
+.link {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.link {
+  border: none;
+  padding: 0 4px;
+  color: var(--accent);
+}
+.link.danger {
+  color: var(--bad);
+}
+
+/* ---------- 对话区新增元素 ---------- */
+
+.welcome-hint {
+  opacity: 0.7;
+}
+.suggestion em {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+.composer-meta {
+  font-size: 12px;
+  opacity: 0.65;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.notice.guard {
+  color: var(--bad);
+}
+.skill-chip {
+  display: inline-block;
+  margin: 4px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--good);
+  border: 1px solid var(--good);
+}
+.reasoning {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  opacity: 0.75;
+}
+.reasoning button {
+  border: none;
+  background: none;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.reasoning-text {
+  margin-top: 4px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-strong);
+  white-space: pre-wrap;
+}
+.compaction-banner {
+  margin: 14px auto;
+  max-width: 720px;
+  border: 1px dashed var(--warn);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--warn);
+}
+.compaction-banner button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+}
+.approval {
+  margin: 6px 10px 10px;
+  font-size: 13px;
+}
+.approval.pending {
+  border: 1px solid var(--warn);
+  background: var(--warn-soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.approval.approved {
+  color: var(--good);
+}
+.approval.rejected {
+  color: var(--bad);
+}
+.approval-title {
+  font-weight: 600;
+}
+.approval-reason {
+  margin: 4px 0;
+}
+.approval-args {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+.approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.approval-actions button {
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.approval-actions button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.approval-actions button.ghost {
+  border-style: dashed;
+}
+.approval-timer {
+  opacity: 0.65;
+  font-size: 12px;
+}
+.model-test {
+  padding: 4px 12px 8px;
+  font-size: 12px;
+}
+.model-test.ok {
+  color: var(--good);
+}
+.model-test.bad,
+.model-group-label.warn {
+  color: var(--bad);
+}
+.effort-hint {
+  opacity: 0.6;
+  font-style: normal;
+}
+.sidebar-tools .confirm {
+  font-size: 12px;
+}
