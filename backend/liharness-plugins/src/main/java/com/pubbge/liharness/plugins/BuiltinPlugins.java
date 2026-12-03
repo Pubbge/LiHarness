@@ -3,7 +3,7 @@ package com.pubbge.liharness.plugins;
 import com.pubbge.liharness.kernel.Plugin;
 import com.pubbge.liharness.plugins.agentloop.AgentLoopPlugin;
 import com.pubbge.liharness.plugins.calculator.CalculatorPlugin;
-import com.pubbge.liharness.plugins.memorystore.MemoryStorePlugin;
+import com.pubbge.liharness.plugins.jsonlstore.JsonlStorePlugin;
 import com.pubbge.liharness.plugins.mock.MockPlugin;
 import com.pubbge.liharness.plugins.openai.OpenAiPlugin;
 import com.pubbge.liharness.plugins.time.TimePlugin;
@@ -18,7 +18,7 @@ public final class BuiltinPlugins {
 
     public static List<Plugin> all() {
         return List.of(
-            new MemoryStorePlugin(),
+            new JsonlStorePlugin(),
             new MockPlugin(),
             new OpenAiPlugin(),
             new TimePlugin(),
