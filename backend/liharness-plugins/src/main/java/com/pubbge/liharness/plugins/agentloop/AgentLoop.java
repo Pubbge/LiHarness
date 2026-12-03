@@ -2,6 +2,8 @@ package com.pubbge.liharness.plugins.agentloop;
 
 import com.pubbge.liharness.agent.Agent;
 import com.pubbge.liharness.agent.AgentRun;
+import com.pubbge.liharness.guard.ContentGuard;
+import com.pubbge.liharness.kernel.Extensions;
 import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.llm.ChatChunk;
 import com.pubbge.liharness.llm.ChatRequest;
@@ -25,23 +27,29 @@ import com.pubbge.liharness.tool.ToolResult;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 通用的对话 Agent：调用模型 → 执行它要求的工具 → 把结果追加进会话 → 再调用模型，
  * 直到模型不再要求调用工具、达到最大步数或被取消。
  *
- * <p>无状态：每一步都从会话日志投影出消息，同一实例可以同时服务多个会话。每次调用模型前记录上下文构成。
+ * <p>无状态：每一步都从会话日志投影出消息，同一实例可以同时服务多个会话。
+ * 每次调用模型前记录上下文构成，最终回答在写入会话前经过输出守卫。
  */
 final class AgentLoop implements Agent {
+
+    static final String OUTPUT_REPLACED = "（输出守卫）该回答命中了敏感规则，已被替换。";
 
     private final int maxSteps;
     private final ModelCatalog models;
     private final ToolInvoker tools;
+    private final Extensions<ContentGuard> guards;
 
-    AgentLoop(int maxSteps, ModelCatalog models, ToolInvoker tools) {
+    AgentLoop(int maxSteps, ModelCatalog models, ToolInvoker tools, Extensions<ContentGuard> guards) {
         this.maxSteps = maxSteps;
         this.models = models;
         this.tools = tools;
+        this.guards = guards;
     }
 
     @Override
@@ -67,7 +75,8 @@ final class AgentLoop implements Agent {
             session.append(new SessionEvent.ModelCalled(step, model.id().toString(), measure(system, specs, messages)), name());
 
             ChatResponse response = model.model().stream(request, run.cancel()).collect(chunk -> forward(session, chunk));
-            session.append(new SessionEvent.AssistantMessage(response.text(), response.reasoning(), response.toolCalls(),
+            String text = response.hasToolCalls() ? response.text() : checkOutput(session, response.text());
+            session.append(new SessionEvent.AssistantMessage(text, response.reasoning(), response.toolCalls(),
                 response.usage(), model.id().toString()), name());
 
             if (!response.hasToolCalls()) {
@@ -91,6 +100,18 @@ final class AgentLoop implements Agent {
         ToolResult result = tools.invoke(call, ToolFilter.ALL, new LoopToolContext(run, call.id()));
         session.append(new SessionEvent.ToolCallFinished(call.id(), call.name(), result,
             Duration.ofNanos(System.nanoTime() - start)), name());
+    }
+
+    private String checkOutput(Session session, String text) {
+        for (ContentGuard guard : guards.all()) {
+            Optional<String> reason = guard.checkOutput(text);
+            if (reason.isPresent()) {
+                session.append(new SessionEvent.GuardBlocked(SessionEvent.GuardBlocked.Stage.OUTPUT, "模型回答",
+                    reason.get()), name());
+                return OUTPUT_REPLACED;
+            }
+        }
+        return text;
     }
 
     private static void forward(Session session, ChatChunk chunk) {

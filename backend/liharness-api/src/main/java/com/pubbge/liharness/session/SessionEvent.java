@@ -33,6 +33,29 @@ public sealed interface SessionEvent {
         }
     }
 
+    /** 守卫拦下了输入、工具调用或输出。 */
+    record GuardBlocked(Stage stage, String subject, String reason) implements SessionEvent {
+
+        public enum Stage {
+            INPUT,
+            TOOL,
+            OUTPUT
+        }
+    }
+
+    /** 工具调用需要用户批准，回合暂停等待决定。 */
+    record ApprovalRequested(String requestId, String callId, String toolName, String arguments, String reason,
+            int timeoutSeconds) implements SessionEvent {
+    }
+
+    /**
+     * 用户对审批请求的决定。
+     *
+     * @param note 补充说明，例如"等待超时"、"本对话已信任全部工具"
+     */
+    record ApprovalResolved(String requestId, boolean approved, String note) implements SessionEvent {
+    }
+
     record ToolCallFinished(String callId, String toolName, ToolResult result, Duration duration)
             implements SessionEvent {
     }

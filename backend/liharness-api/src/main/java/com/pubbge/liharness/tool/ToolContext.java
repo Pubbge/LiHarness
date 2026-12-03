@@ -7,7 +7,7 @@ import java.nio.file.Path;
 /** 一次工具调用的运行环境。 */
 public interface ToolContext {
 
-    /** 发起调用的会话。 */
+    /** 发起调用的会话。拦截器可以向其中追加审批、拦截等事件。 */
     Session session();
 
     String turnId();

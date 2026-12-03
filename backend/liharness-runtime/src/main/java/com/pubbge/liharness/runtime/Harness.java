@@ -60,14 +60,16 @@ public final class Harness implements AutoCloseable {
         this.sessions = new EventSourcedSessions(services, events, Clock.systemUTC());
         this.models = new ProviderModelCatalog(extensions.extensions(ExtensionPoints.MODEL_PROVIDER), settings);
         this.turns = new TurnRunner(sessions, extensions.extensions(ExtensionPoints.AGENT),
-            Executors.newCachedThreadPool(new TurnThreads()), workspace);
+            extensions.extensions(ExtensionPoints.CONTENT_GUARD), Executors.newCachedThreadPool(new TurnThreads()),
+            workspace);
         this.plugins = new PluginHost(extensions, services, events, settings, credentials,
             builder.home.resolve("plugins"));
 
         services.provide(Credentials.class, credentials);
         services.provide(Sessions.class, sessions);
         services.provide(ModelCatalog.class, models);
-        services.provide(ToolInvoker.class, new ToolPipeline(extensions.extensions(ExtensionPoints.TOOL)));
+        services.provide(ToolInvoker.class, new ToolPipeline(extensions.extensions(ExtensionPoints.TOOL),
+            extensions.extensions(ExtensionPoints.TOOL_INTERCEPTOR)));
         builder.plugins.forEach(plugins::install);
     }
 

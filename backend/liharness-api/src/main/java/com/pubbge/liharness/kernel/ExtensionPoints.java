@@ -1,9 +1,11 @@
 package com.pubbge.liharness.kernel;
 
 import com.pubbge.liharness.agent.Agent;
+import com.pubbge.liharness.guard.ContentGuard;
 import com.pubbge.liharness.llm.ModelProvider;
 import com.pubbge.liharness.observe.Inspector;
 import com.pubbge.liharness.tool.Tool;
+import com.pubbge.liharness.tool.ToolInterceptor;
 
 /** 内核定义的扩展点。 */
 public final class ExtensionPoints {
@@ -14,6 +16,14 @@ public final class ExtensionPoints {
 
     /** 提供给模型调用的工具。 */
     public static final ExtensionPoint<Tool> TOOL = ExtensionPoint.of("tool", Tool.class);
+
+    /** 工具调用拦截器，按 {@link ToolInterceptor#order()} 从小到大串成链。 */
+    public static final ExtensionPoint<ToolInterceptor> TOOL_INTERCEPTOR =
+        ExtensionPoint.of("tool-interceptor", ToolInterceptor.class);
+
+    /** 输入与输出的确定性检查。 */
+    public static final ExtensionPoint<ContentGuard> CONTENT_GUARD =
+        ExtensionPoint.of("content-guard", ContentGuard.class);
 
     /** 观测面板的数据来源。 */
     public static final ExtensionPoint<Inspector> INSPECTOR = ExtensionPoint.of("inspector", Inspector.class);

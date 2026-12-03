@@ -28,7 +28,7 @@ public final class AgentLoopPlugin implements Plugin {
     @Override
     public void apply(PluginContext context) {
         AgentLoopSettings settings = context.config().bind(AgentLoopSettings.class);
-        context.register(ExtensionPoints.AGENT, new AgentLoop(settings.maxSteps(),
-            context.service(ModelCatalog.class), context.service(ToolInvoker.class)));
+        context.register(ExtensionPoints.AGENT, new AgentLoop(settings.maxSteps(), context.service(ModelCatalog.class),
+            context.service(ToolInvoker.class), context.extensions(ExtensionPoints.CONTENT_GUARD)));
     }
 }

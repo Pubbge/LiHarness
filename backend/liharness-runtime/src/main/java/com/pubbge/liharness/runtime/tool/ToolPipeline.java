@@ -8,6 +8,8 @@ import com.pubbge.liharness.tool.Tool;
 import com.pubbge.liharness.tool.ToolArguments;
 import com.pubbge.liharness.tool.ToolContext;
 import com.pubbge.liharness.tool.ToolFilter;
+import com.pubbge.liharness.tool.ToolInterceptor;
+import com.pubbge.liharness.tool.ToolInvocation;
 import com.pubbge.liharness.tool.ToolInvoker;
 import com.pubbge.liharness.tool.ToolResult;
 import java.util.Comparator;
@@ -15,7 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * 内核提供的 {@link ToolInvoker}：查找工具 → 解析参数 → 执行工具 → 把异常转成错误结果。
+ * 内核提供的 {@link ToolInvoker}：查找工具 → 解析参数 → 依次经过拦截器 → 执行工具 → 把异常转成错误结果。
  *
  * <p>每次调用都读取扩展点的实时视图，插件新增或撤销工具后立即生效。错误结果的文字面向模型，
  * 要说清楚错在哪、怎么改，模型据此自行纠正。
@@ -23,9 +25,11 @@ import java.util.Optional;
 public final class ToolPipeline implements ToolInvoker {
 
     private final Extensions<Tool> tools;
+    private final Extensions<ToolInterceptor> interceptors;
 
-    public ToolPipeline(Extensions<Tool> tools) {
+    public ToolPipeline(Extensions<Tool> tools, Extensions<ToolInterceptor> interceptors) {
         this.tools = tools;
+        this.interceptors = interceptors;
     }
 
     @Override
@@ -50,8 +54,11 @@ public final class ToolPipeline implements ToolInvoker {
         } catch (IllegalArgumentException e) {
             return ToolResult.error(e.getMessage());
         }
+        List<ToolInterceptor> chain = interceptors.all().stream()
+            .sorted(Comparator.comparingInt(ToolInterceptor::order))
+            .toList();
         try {
-            ToolResult result = tool.get().invoke(arguments, context);
+            ToolResult result = proceed(chain, 0, new ToolInvocation(tool.get(), call, arguments, context));
             return result == null ? ToolResult.error("工具没有返回结果") : result;
         } catch (CancelledException e) {
             throw e;
@@ -60,5 +67,13 @@ public final class ToolPipeline implements ToolInvoker {
         } catch (Exception e) {
             return ToolResult.error("工具执行失败：" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
         }
+    }
+
+    private static ToolResult proceed(List<ToolInterceptor> chain, int index, ToolInvocation invocation)
+            throws Exception {
+        if (index == chain.size()) {
+            return invocation.tool().invoke(invocation.arguments(), invocation.context());
+        }
+        return chain.get(index).intercept(invocation, next -> proceed(chain, index + 1, next));
     }
 }

@@ -4,9 +4,11 @@ import com.pubbge.liharness.kernel.Plugin;
 import com.pubbge.liharness.plugins.agentloop.AgentLoopPlugin;
 import com.pubbge.liharness.plugins.calculator.CalculatorPlugin;
 import com.pubbge.liharness.plugins.filesystem.FilesystemPlugin;
+import com.pubbge.liharness.plugins.guardrails.GuardrailsPlugin;
 import com.pubbge.liharness.plugins.jsonlstore.JsonlStorePlugin;
 import com.pubbge.liharness.plugins.mock.MockPlugin;
 import com.pubbge.liharness.plugins.openai.OpenAiPlugin;
+import com.pubbge.liharness.plugins.shell.ShellPlugin;
 import com.pubbge.liharness.plugins.time.TimePlugin;
 import com.pubbge.liharness.plugins.weather.WeatherPlugin;
 import com.pubbge.liharness.plugins.web.WebPlugin;
@@ -23,10 +25,12 @@ public final class BuiltinPlugins {
             new JsonlStorePlugin(),
             new MockPlugin(),
             new OpenAiPlugin(),
+            new GuardrailsPlugin(),
             new TimePlugin(),
             new CalculatorPlugin(),
             new WeatherPlugin(),
             new FilesystemPlugin(),
+            new ShellPlugin(),
             new WebPlugin(),
             new AgentLoopPlugin());
     }

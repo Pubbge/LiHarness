@@ -2,6 +2,7 @@ package com.pubbge.liharness.runtime.agent;
 
 import com.pubbge.liharness.agent.Agent;
 import com.pubbge.liharness.cancel.CancellationToken;
+import com.pubbge.liharness.guard.ContentGuard;
 import com.pubbge.liharness.kernel.Extensions;
 import com.pubbge.liharness.session.Session;
 import com.pubbge.liharness.session.Sessions;
@@ -29,11 +30,12 @@ public final class TurnRunner implements AutoCloseable {
     private final Map<String, RunningTurn> byTurn = new ConcurrentHashMap<>();
     private final Map<String, RunningTurn> bySession = new ConcurrentHashMap<>();
 
-    public TurnRunner(Sessions sessions, Extensions<Agent> agents, ExecutorService executor, Path workspace) {
+    public TurnRunner(Sessions sessions, Extensions<Agent> agents, Extensions<ContentGuard> guards,
+            ExecutorService executor, Path workspace) {
         this.sessions = sessions;
         this.agents = agents;
         this.executor = executor;
-        this.execution = new TurnExecution(workspace);
+        this.execution = new TurnExecution(guards, workspace);
     }
 
     /**
