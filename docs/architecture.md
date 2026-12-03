@@ -21,7 +21,7 @@ flowchart LR
 | 角色 | 负责 | 不负责 |
 |---|---|---|
 | Rust 进程管家（`desktop/src-tauri`） | 选端口、生成启动令牌、拉起后端、轮询健康检查、写运行记录、回收上次遗留的进程、退出时优雅关闭 | 任何智能体逻辑 |
-| React 控制台（`desktop/src`） | 会话列表、对话、设置页、审批卡片、时序图与观测面板 | 执行命令、读写文件（一律经过后端，受护栏约束） |
+| React 控制台（`desktop/src`） | 会话列表、对话与轨迹两个视图、审批卡片、设置页（模型、MCP、工具与权限、技能、插件） | 执行命令、读写文件（一律经过后端，受护栏约束） |
 | Java 后端（`backend`） | 插件内核、会话、回合、模型调用、工具、护栏 | 窗口和本机界面能力 |
 
 几个安全相关的约定：
@@ -168,5 +168,5 @@ sequenceDiagram
 | `POST /api/sessions/{id}/turns`、`DELETE /api/turns/{id}` | 发起回合、停止回合 |
 | `POST /api/approvals/{requestId}` | 批准或拒绝工具调用 |
 | `GET/PUT/DELETE /api/models/...`、`POST /api/models/test` | 模型概览、切换模型、推理强度、管理服务商、测试连接 |
-| `GET /api/state`、`GET /api/plugins`、`PUT /api/plugins/{id}` | 观测面板数据、插件列表、启停插件 |
-| `GET /api/agents`、`PUT /api/tools/{name}`、`PUT/DELETE /api/mcp/servers/{id}` | Agent 列表、禁用工具、管理 MCP 服务器 |
+| `GET /api/state`、`GET /api/plugins`、`PUT /api/plugins/{id}` | 各插件的观测数据（轨迹视图和设置页使用）、插件列表、启停插件 |
+| `GET /api/agents`、`PUT /api/tools/{name}`、`PUT/DELETE /api/mcp/servers/{id}` | Agent 列表、禁用工具、管理 MCP 服务器（支持参数和环境变量，环境变量的值存进凭据文件） |

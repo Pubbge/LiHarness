@@ -44,8 +44,8 @@ LiHarness 的核心设计是**一切皆插件**：
 | 上下文 | 插件贡献的系统提示词段落、跨轮记忆、待办清单、对话过长时自动压缩 |
 | 技能 | `SKILL.md` 说明书按需注入，清单常驻、全文按需 |
 | 多 Agent | 用一个 md 文件定义角色；`subagent` 工具把子任务委派给子会话 |
-| MCP | 通过 stdio 接入 MCP 服务器，它的工具和内置工具走同一条管线 |
-| 可观测 | 工具卡片、执行时序图、上下文构成、各插件的观测面板 |
+| MCP | 通过 stdio 接入 MCP 服务器，设置页里点一下就能连上常用服务器（文件系统、记忆、网页抓取、Git……），它的工具和内置工具走同一条管线 |
+| 可观测 | "轨迹"视图：统计数字、执行时间线、时序图、按回合分组的步骤明细；上下文用量；一键导出会话日志 |
 
 ## 快速开始
 
@@ -85,7 +85,7 @@ cd desktop && npm test   # 前端
 flowchart LR
     subgraph desktop["桌面应用（Tauri 2）"]
         Rust["Rust 进程管家<br/>启动 / 健康检查 / 回收"]
-        UI["React 控制台<br/>对话、设置、观测面板"]
+        UI["React 控制台<br/>对话、轨迹、设置"]
     end
     subgraph backend["Java 后端进程"]
         Server["server<br/>Spring Boot：HTTP + SSE"]

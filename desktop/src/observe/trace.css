@@ -1,0 +1,295 @@
+/*
+ * 轨迹视图。颜色全部取自 App.css 的主题变量，亮色、暗色主题自动切换。
+ */
+
+.tv {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tv-empty {
+  margin: 60px auto;
+  color: var(--muted);
+  text-align: center;
+}
+.tv-empty.small {
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+/* ---------- 统计 ---------- */
+
+.tv-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tv-stat {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.tv-stat b {
+  font-size: 15px;
+  color: var(--text);
+  letter-spacing: 0;
+  margin-right: 2px;
+}
+.tv-search {
+  width: 200px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* ---------- 卡片 ---------- */
+
+.tv-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 14px 16px;
+}
+.tv-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.tv-card h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  font-size: 12.5px;
+}
+@media (max-width: 900px) {
+  .tv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 时间线 ---------- */
+
+.tv-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tv-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 6px;
+  border-radius: 2px;
+  margin-left: 8px;
+}
+.tv-legend i.input,
+.tv-track i.input {
+  background: #9ca3af;
+}
+.tv-legend i.model,
+.tv-track i.model {
+  background: var(--accent);
+}
+.tv-legend i.tools,
+.tv-track i.tools {
+  background: #f59e0b;
+}
+
+.tv-timeline {
+  font-size: 11px;
+  color: var(--muted);
+}
+.tv-axis,
+.tv-lane {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+}
+.tv-axis > div {
+  position: relative;
+  height: 18px;
+  margin: 0 18px 0 0;
+}
+.tv-axis em {
+  position: absolute;
+  transform: translateX(-50%);
+  font-style: normal;
+  white-space: nowrap;
+}
+.tv-axis em:first-child {
+  transform: none;
+}
+.tv-axis em:last-child {
+  transform: translateX(-100%);
+}
+.tv-lane {
+  height: 28px;
+  letter-spacing: 0.04em;
+}
+.tv-track {
+  position: relative;
+  height: 12px;
+  margin-right: 18px;
+  border-radius: 3px;
+  background: var(--hover);
+}
+.tv-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  min-width: 3px;
+}
+
+/* ---------- 步骤明细 ---------- */
+
+.tv-sort {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.tv-turn + .tv-turn {
+  margin-top: 14px;
+}
+.tv-turn-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.tv-turn-tag {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tv-turn-time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tv-outcome {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+.tv-outcome.ok {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.tv-outcome.warn,
+.tv-outcome.running {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.tv-outcome.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.tv-row {
+  display: grid;
+  grid-template-columns: 14px 34px 86px minmax(0, 1fr) 64px 56px 92px;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border);
+}
+.tv-row.user {
+  background: var(--accent-soft);
+}
+.tv-row.assistant {
+  background: var(--good-soft);
+}
+.tv-row.bad {
+  background: var(--bad-soft);
+}
+.tv-row.warn {
+  background: var(--warn-soft);
+}
+.tv-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.tv-row.user .tv-dot,
+.tv-row.model .tv-dot {
+  background: var(--accent);
+}
+.tv-row.ok .tv-dot {
+  background: var(--good);
+}
+.tv-row.bad .tv-dot {
+  background: var(--bad);
+}
+.tv-row.tool .tv-dot {
+  background: #f59e0b;
+}
+.tv-seq,
+.tv-time,
+.tv-dur {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tv-kind {
+  justify-self: start;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--hover);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-2);
+}
+.tv-row.user .tv-kind {
+  color: var(--accent);
+}
+.tv-row.assistant .tv-kind {
+  color: var(--good);
+}
+.tv-row.tool .tv-kind {
+  color: var(--warn);
+}
+.tv-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tv-tok {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.tv-tok .in {
+  margin-right: 6px;
+}
+.tv-tok .out {
+  color: var(--good);
+}

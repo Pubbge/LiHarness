@@ -1,65 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { deleteMcpServer, saveMcpServer, setToolEnabled } from "../api/client";
+/**
+ * 观测卡片：执行时序、上下文构成、压缩、护栏、工具、记忆、待办、技能。
+ * 轨迹视图和设置页共用。数据来自会话记录推导的 Trace，或后端观测接口返回的 Panels。
+ */
+import { useEffect, useRef, useState } from "react";
+import { setToolEnabled } from "../api/client";
 import type { ContextUsage, Panels } from "../api/types";
-import { useCurrentSession, useSessions } from "../state/sessions";
-import { buildTrace, formatTokens, latestContext, totalTokens, type Trace } from "../state/trace";
+import { formatTokens, totalTokens, type Trace } from "../state/trace";
 import { exportSvg, SequenceDiagram } from "./SequenceDiagram";
 import "./observe.css";
 
-/**
- * 右侧观测面板：执行时序、上下文构成、压缩、护栏、工具箱、记忆、待办、技能、MCP。
- * 时序与上下文由会话记录推导；其余各块来自后端的观测接口，事件到达时自动刷新。
- */
-export function Observe() {
-  const { entries, liveTools } = useCurrentSession();
-  const panels = useSessions((s) => s.panels);
-  const refreshPanels = useSessions((s) => s.refreshPanels);
-  const trace = useMemo(() => buildTrace(entries, liveTools), [entries, liveTools]);
-  const context = trace.context ?? latestContext(entries);
-
-  return (
-    <aside className="observe">
-      <Section title="执行时序 · SEQUENCE">
-        <SequenceCard trace={trace} />
-      </Section>
-      <Section title="上下文构成 · CONTEXT">
-        <ContextCard context={context} />
-      </Section>
-      <Section title="上下文压缩 · COMPACTION">
-        <CompactionCard data={panels.compaction} />
-      </Section>
-      <Section title="护栏 · GUARDRAILS">
-        <GuardrailsCard data={panels.guardrails} />
-      </Section>
-      <Section title="工具箱 · TOOLS">
-        <ToolsCard tools={panels.tools} onChange={refreshPanels} />
-      </Section>
-      <Section title="跨轮记忆 · MEMORY">
-        <MemoryCard memory={panels.memory} />
-      </Section>
-      <Section title="模型自己的计划 · TODO">
-        <TodoCard todos={panels.todo} />
-      </Section>
-      <Section title="技能 · SKILLS（渐进式披露）">
-        <SkillsCard skills={panels.skills} />
-      </Section>
-      <Section title="MCP 服务器">
-        <McpCard data={panels.mcp} onChange={refreshPanels} />
-      </Section>
-    </aside>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="obs-section">
-      <h4>{title}</h4>
-      <div className="obs-card">{children}</div>
-    </section>
-  );
-}
-
-function SequenceCard({ trace }: { trace: Trace }) {
+export function SequenceCard({ trace }: { trace: Trace }) {
   const [box, width] = useElementWidth();
   const svg = useRef<SVGSVGElement>(null);
   const [full, setFull] = useState(false);
@@ -130,7 +80,7 @@ const CONTEXT_PARTS: { key: keyof ContextUsage; label: string }[] = [
   { key: "toolResults", label: "工具结果" },
 ];
 
-function ContextCard({ context }: { context: ContextUsage | null }) {
+export function ContextCard({ context }: { context: ContextUsage | null }) {
   if (!context) return <p className="obs-empty">调用模型后，这里显示本次真正发给模型的上下文由哪些部分组成</p>;
   const total = totalTokens(context) || 1;
   return (
@@ -159,7 +109,7 @@ function ContextCard({ context }: { context: ContextUsage | null }) {
   );
 }
 
-function CompactionCard({ data }: { data: Panels["compaction"] }) {
+export function CompactionCard({ data }: { data: Panels["compaction"] }) {
   if (!data) return <p className="obs-empty">压缩插件未启用</p>;
   const level = Math.min(100, Math.round((data.messages * 100) / data.threshold));
   return (
@@ -182,7 +132,7 @@ function CompactionCard({ data }: { data: Panels["compaction"] }) {
   );
 }
 
-function GuardrailsCard({ data }: { data: Panels["guardrails"] }) {
+export function GuardrailsCard({ data }: { data: Panels["guardrails"] }) {
   if (!data) return <p className="obs-empty">护栏插件未启用：危险命令不会经过审批</p>;
   return (
     <>
@@ -205,7 +155,7 @@ function GuardrailsCard({ data }: { data: Panels["guardrails"] }) {
   );
 }
 
-function ToolsCard({ tools, onChange }: { tools: Panels["tools"]; onChange: () => Promise<void> }) {
+export function ToolsCard({ tools, onChange }: { tools: Panels["tools"]; onChange: () => Promise<void> }) {
   const [busy, setBusy] = useState<string>();
   if (!tools || tools.length === 0) return <p className="obs-empty">没有可用的工具</p>;
   async function toggle(name: string, enabled: boolean) {
@@ -230,7 +180,7 @@ function ToolsCard({ tools, onChange }: { tools: Panels["tools"]; onChange: () =
   );
 }
 
-function MemoryCard({ memory }: { memory: Panels["memory"] }) {
+export function MemoryCard({ memory }: { memory: Panels["memory"] }) {
   const items = Object.entries(memory ?? {});
   if (items.length === 0) return <p className="obs-empty">（空）说“记住……”试试</p>;
   return (
@@ -245,7 +195,7 @@ function MemoryCard({ memory }: { memory: Panels["memory"] }) {
   );
 }
 
-function TodoCard({ todos }: { todos: Panels["todo"] }) {
+export function TodoCard({ todos }: { todos: Panels["todo"] }) {
   if (!todos || todos.length === 0) return <p className="obs-empty">（无）多步任务时模型会在这里列计划</p>;
   return (
     <ol className="todo-list">
@@ -258,7 +208,7 @@ function TodoCard({ todos }: { todos: Panels["todo"] }) {
   );
 }
 
-function SkillsCard({ skills }: { skills: Panels["skills"] }) {
+export function SkillsCard({ skills }: { skills: Panels["skills"] }) {
   if (!skills || skills.length === 0) return <p className="obs-empty">没有技能。在插件数据目录的 skills/ 下放 SKILL.md</p>;
   return (
     <>
@@ -275,79 +225,8 @@ function SkillsCard({ skills }: { skills: Panels["skills"] }) {
   );
 }
 
-function McpCard({ data, onChange }: { data: Panels["mcp"]; onChange: () => Promise<void> }) {
-  const servers = data?.servers ?? [];
-  const [command, setCommand] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await action();
-      await onChange();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      {servers.map((s) => (
-        <div key={s.id} className="mcp-row">
-          <div>
-            <span className={`dot ${s.connected ? "ok" : "bad"}`} /> <b>{s.id}</b> <code>{s.command}</code>
-            <button type="button" className="link danger" disabled={busy} onClick={() => void run(() => deleteMcpServer(s.id))}>
-              断开
-            </button>
-          </div>
-          {s.connected ? (
-            <div className="chips">
-              {s.tools.map((t) => (
-                <span key={t} className="chip-s">
-                  {t}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="obs-meta warn">{s.error}</p>
-          )}
-        </div>
-      ))}
-      {servers.length === 0 && (
-        <p className="obs-empty">未连接。填写 stdio MCP 服务器的启动命令，远端工具会以 mcp__服务器__工具 的名字加入工具箱；留空直接点连接会启动附带的演示服务器</p>
-      )}
-      <div className="mcp-input">
-        <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder={data?.demoCommand ?? "python3 server.py"} />
-        <button
-          type="button"
-          disabled={busy || (!command.trim() && !data?.demoCommand)}
-          onClick={() => {
-            const target = command.trim() || data?.demoCommand || "";
-            void run(() => saveMcpServer(serverId(target), target));
-          }}
-        >
-          {busy ? "连接中…" : "连接"}
-        </button>
-      </div>
-      {error && <p className="obs-meta warn">{error}</p>}
-    </>
-  );
-}
-
-/** 用命令里的脚本或程序名生成服务器 id，例如 python3 scripts/mock-mcp-server.py → mock-mcp-server */
-export function serverId(command: string): string {
-  const parts = command.trim().split(/\s+/);
-  const target = parts.find((p, i) => i > 0 && !p.startsWith("-")) ?? parts[0] ?? "server";
-  const name = target.split(/[\\/]/).pop()!.replace(/\.[a-z0-9]+$/i, "").replace(/^@[^/]*\//, "");
-  return name.replace(/[^A-Za-z0-9_-]/g, "-").replace(/^-+|-+$/g, "") || "server";
-}
-
 /** 元素的实时宽度。返回的回调 ref 在元素挂上时开始测量，元素出现得晚也没关系 */
-function useElementWidth(): [(el: HTMLElement | null) => void, number] {
+export function useElementWidth(): [(el: HTMLElement | null) => void, number] {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {

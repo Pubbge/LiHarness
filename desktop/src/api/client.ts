@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 // 能访问哪些地址由 capabilities/default.json 里的白名单决定（只允许 127.0.0.1）。
 import { fetch } from "@tauri-apps/plugin-http";
 import { readSse } from "./sse";
-import type { AgentView, BackendInfo, BackendStatus, Entry, LiveUpdate, SessionEvent, SessionView, StateView } from "./types";
+import type { AgentView, BackendInfo, BackendStatus, Entry, LiveUpdate, McpServerForm, PluginStatus, SessionEvent, SessionView, StateView } from "./types";
 
 /** 向 Rust 查询后端的地址和令牌 */
 async function backend(): Promise<BackendInfo> {
@@ -96,5 +96,11 @@ export const listAgents = () => call<AgentView[]>("/api/agents");
 export const setToolEnabled = (name: string, enabled: boolean) => call<void>(`/api/tools/${encodeURIComponent(name)}`, json("PUT", { enabled }));
 export const decideApproval = (requestId: string, approved: boolean, trustSession = false) =>
   call<void>(`/api/approvals/${requestId}`, json("POST", { approved, trustSession }));
-export const saveMcpServer = (id: string, command: string) => call<void>(`/api/mcp/servers/${encodeURIComponent(id)}`, json("PUT", { command }));
+/** 添加或替换一台 MCP 服务器。env 的值保存在凭据文件里，不会写进 settings.yaml */
+export const saveMcpServer = (id: string, form: McpServerForm) => call<void>(`/api/mcp/servers/${encodeURIComponent(id)}`, json("PUT", form));
 export const deleteMcpServer = (id: string) => call<void>(`/api/mcp/servers/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+// ---------------- 插件 ----------------
+
+export const listPlugins = () => call<PluginStatus[]>("/api/plugins");
+export const setPluginEnabled = (id: string, enabled: boolean) => call<PluginStatus>(`/api/plugins/${encodeURIComponent(id)}`, json("PUT", { enabled }));

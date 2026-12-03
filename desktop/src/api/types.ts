@@ -78,3 +78,9 @@ export type Panels = {
 export type StateView = { panels: Panels; runningTurnId: string | null };
 
 export type AgentView = { name: string; description: string; missingDependencies: string[] };
+
+/** 插件的状态，对应后端的 PluginStatus */
+export type PluginStatus = { id: string; description: string; state: "WAITING" | "ACTIVE" | "FAILED" | "DISABLED"; error: string | null };
+
+/** 添加 MCP 服务器的表单：启动命令、参数（不经过 shell，路径里有空格也没关系）、环境变量 */
+export type McpServerForm = { command: string; args: string[]; env: Record<string, string> };
