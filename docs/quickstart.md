@@ -1,7 +1,7 @@
 # LiHarness 快速熟悉手册
 
-> 本手册基于**当前代码**（`liharness-api / liharness-runtime / liharness-plugins / liharness-server` 四模块），
-> 与 `docs/guide` 下的旧教程无关。目的是让你在最短时间内建立对全局的"心智模型"。
+> 本手册基于当前代码（`liharness-api / liharness-runtime / liharness-plugins / liharness-server` 四模块），目的是让你在最短时间内建立对全局的"心智模型"。
+> 想从零把它写一遍，请看 [从零实现教程](tutorial/README.md)；想了解某一部分的细节，请看 [开发者指南](developer-guide.md)。
 >
 > 建议读法：**不要逐文件读接口**，先按本手册第 1~4 节建立全局感，再回到第 6 节的文件地图逐个精读。
 
@@ -12,7 +12,7 @@
 **LiHarness = 一个跑在桌面上的 AI Agent 运行框架**：
 
 - 大模型外面包一层"运行时"（Harness）：组装上下文 → 调模型 → 执行工具 → 守护安全 → 管理会话与记忆。
-- 设计原则：**固定内核 + 扩展点插件**。内核稳定不变，插件通过"扩展点"往里加能力，但不能替换内核。
+- 设计原则：**一切皆插件**。内核只负责装载插件、记账和调度；模型服务商、工具、护栏、会话存储、系统提示词、Agent 都是插件，可以在运行时启停。
 - 技术栈：Java 17 内核（纯 Java）+ Spring Boot 只做 HTTP 壳 + Tauri 2 桌面壳 + React 前端。
 
 整个后端只有约 **1 万行 Java**，是一个"小而精、架构清晰"的项目。
@@ -287,7 +287,7 @@ liharness-server   (Spring Boot 壳：REST + SSE)
 
 5. **配置懒替换（`bind` 不替换占位符，`resolve` 才替换）**：把"缺一个密钥"的爆炸范围从"整个插件启动失败"缩小到"用到那一个值时才失败"。
 
-6. **插件只依赖 api**：用 maven-enforcer 锁死，保证插件作者只能看到契约，看不到内核实现——为第二阶段"外部插件市场"铺路。
+6. **插件只依赖 api**：用 maven-enforcer 锁死，保证插件作者只能看到契约，看不到内核实现——为将来加载外部插件铺路。
 
 ---
 

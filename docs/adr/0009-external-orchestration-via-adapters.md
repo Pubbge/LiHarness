@@ -7,7 +7,7 @@
 
 业务复杂以后，可能要用到 Spring AI（模型接入、向量检索）和 Google ADK（多代理编排）。问题是：要不要从一开始就让内核建立在它们之上？
 
-参考：同类的 Java Harness 项目（比如 deepseek-harness-java）也没有使用这两个框架，而是手写了 JDK HttpClient 适配器和 ReAct 循环，再用 ArchUnit 守住分层。
+参考：同类的 Java Harness 项目也大多没有使用这两个框架，而是手写了 JDK HttpClient 适配器和 ReAct 循环，再用 ArchUnit 守住分层。
 
 ## 决定
 

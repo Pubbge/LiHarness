@@ -1,6 +1,6 @@
 # ADR-0007：固定内核 + 扩展点插件，插件不替换底层设施
 
-- 状态：已采纳（取代 [ADR-0003](0003-framework-agnostic-microkernel.md)）
+- 状态：已废弃（被 [ADR-0013](0013-everything-is-a-plugin.md) 取代；曾取代 [ADR-0003](0003-framework-agnostic-microkernel.md)）
 - 日期：2026-11-25
 
 ## 背景
