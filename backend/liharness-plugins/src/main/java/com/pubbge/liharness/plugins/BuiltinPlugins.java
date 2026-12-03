@@ -11,6 +11,7 @@ import com.pubbge.liharness.plugins.mock.MockPlugin;
 import com.pubbge.liharness.plugins.openai.OpenAiPlugin;
 import com.pubbge.liharness.plugins.prompt.BasePromptPlugin;
 import com.pubbge.liharness.plugins.shell.ShellPlugin;
+import com.pubbge.liharness.plugins.skills.SkillsPlugin;
 import com.pubbge.liharness.plugins.time.TimePlugin;
 import com.pubbge.liharness.plugins.todo.TodoPlugin;
 import com.pubbge.liharness.plugins.weather.WeatherPlugin;
@@ -37,6 +38,7 @@ public final class BuiltinPlugins {
             new WebPlugin(),
             new MemoryPlugin(),
             new TodoPlugin(),
+            new SkillsPlugin(),
             new BasePromptPlugin(),
             new AgentLoopPlugin());
     }

@@ -20,6 +20,10 @@ public sealed interface SessionEvent {
     record UserMessage(String text) implements SessionEvent {
     }
 
+    /** 输入命中了某个技能的触发词，技能全文会注入本回合的系统提示词。 */
+    record SkillActivated(String name, int characters) implements SessionEvent {
+    }
+
     /** 即将调用模型。记录本次调用的上下文构成，供观测使用。 */
     record ModelCalled(int step, String model, ContextUsage context) implements SessionEvent {
     }
