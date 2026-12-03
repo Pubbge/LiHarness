@@ -1,5 +1,6 @@
 package com.pubbge.liharness.kernel;
 
+import java.nio.file.Path;
 import java.util.function.Consumer;
 
 /**
@@ -38,4 +39,10 @@ public interface PluginContext {
 
     /** 登记插件停用时要执行的清理，例如关闭线程池、断开外部连接。 */
     void onDispose(Runnable cleanup);
+
+    /** 本插件的配置，即 settings.yaml 中 {@code plugins.<id>} 这一节。 */
+    PluginConfig config();
+
+    /** 本插件专属的数据目录，首次调用时创建。 */
+    Path dataDirectory();
 }

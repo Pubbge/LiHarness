@@ -9,7 +9,7 @@ import java.util.Set;
  */
 public interface Plugin {
 
-    /** 全局唯一。 */
+    /** 全局唯一，同时也是 settings.yaml 中 {@code plugins} 下的配置键。 */
     String id();
 
     /** 给界面展示的一句话说明。 */

@@ -14,8 +14,9 @@ import org.springframework.context.annotation.Configuration;
 class HarnessConfiguration {
 
     @Bean(destroyMethod = "close")
-    Harness harness() {
+    Harness harness(ServerProperties properties) {
         return Harness.builder()
+            .home(properties.dataDir())
             .plugins(BuiltinPlugins.all())
             .start();
     }

@@ -8,13 +8,18 @@ import com.pubbge.liharness.plugins.BuiltinPlugins;
 import com.pubbge.liharness.runtime.Harness;
 import com.pubbge.liharness.runtime.kernel.PluginState;
 import com.pubbge.liharness.runtime.kernel.PluginStatus;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class HarnessTest {
 
+    @TempDir
+    Path home;
+
     @Test
     void builtinPluginsStartActive() {
-        try (Harness harness = Harness.builder().plugins(BuiltinPlugins.all()).start()) {
+        try (Harness harness = Harness.builder().home(home).plugins(BuiltinPlugins.all()).start()) {
             assertEquals(2, harness.plugins().statuses().size());
             assertTrue(harness.plugins().statuses().stream().allMatch(s -> s.state() == PluginState.ACTIVE));
         }
@@ -22,7 +27,7 @@ class HarnessTest {
 
     @Test
     void disablingPluginsSwitchesModelWithoutRestart() {
-        try (Harness harness = Harness.builder().plugins(BuiltinPlugins.all()).start()) {
+        try (Harness harness = Harness.builder().home(home).plugins(BuiltinPlugins.all()).start()) {
             harness.plugins().disable("openai");
             assertEquals(new ModelId("mock", "echo"), harness.models().defaultModel());
 
@@ -37,7 +42,7 @@ class HarnessTest {
 
     @Test
     void unknownPluginIsRejected() {
-        try (Harness harness = Harness.builder().plugins(BuiltinPlugins.all()).start()) {
+        try (Harness harness = Harness.builder().home(home).plugins(BuiltinPlugins.all()).start()) {
             assertThrows(IllegalArgumentException.class, () -> harness.plugins().disable("unknown"));
         }
     }

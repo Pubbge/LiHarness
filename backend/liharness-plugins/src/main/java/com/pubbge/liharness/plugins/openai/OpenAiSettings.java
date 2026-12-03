@@ -3,13 +3,14 @@ package com.pubbge.liharness.plugins.openai;
 import java.util.List;
 
 /**
- * OpenAI 兼容服务商的配置。API Key 不在这里，由 {@link Provider#apiKeyEnv()} 指定的环境变量提供。
+ * openai 插件的配置，对应 settings.yaml 中的 {@code plugins.openai}。API Key 不在这里，保存在凭据文件的
+ * {@code openai.<服务商 id>} 下，或者由 {@link Provider#apiKeyEnv()} 指定的环境变量提供。
  *
  * @param reasoningEffort 推理强度：minimal、low、medium、high；为空时请求里不带这个字段
  */
 public record OpenAiSettings(String reasoningEffort, List<Provider> providers) {
 
-    /** 预置的服务商，设置好环境变量就能用。 */
+    /** 首次启动、还没有任何配置时提供的服务商，填上 Key 就能用。 */
     public static final OpenAiSettings PRESET = new OpenAiSettings(null, List.of(
         new Provider("deepseek", "DeepSeek", "https://api.deepseek.com", null, true, "DEEPSEEK_API_KEY",
             List.of("deepseek-chat", "deepseek-reasoner")),

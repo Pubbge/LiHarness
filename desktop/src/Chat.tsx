@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { cancelTurn, chat } from "./api/client";
+import type { ModelsOverview } from "./api/models";
 import type { ChatEvent, ChatLine, TokenUsage } from "./api/types";
 import { Composer } from "./components/Composer";
-import { Logo } from "./components/Icon";
+import { Icon, Logo } from "./components/Icon";
 import { Markdown } from "./components/Markdown";
 
 /** 界面上的一条消息。streaming：模型还在输出；notice：回答被截断、已停止等提示；error：这次调用失败的原因 */
@@ -19,7 +20,19 @@ type Item = {
 };
 
 /** 主区域：对话和输入框。对话只保存在前端，每次把完整的历史发给后端 */
-export function Chat() {
+export function Chat({
+  models,
+  modelError,
+  onModelsChange,
+  onSelectModel,
+  onOpenSettings,
+}: {
+  models: ModelsOverview | undefined;
+  modelError: string | undefined;
+  onModelsChange: (o: ModelsOverview) => void;
+  onSelectModel: (model: string) => void;
+  onOpenSettings: () => void;
+}) {
   const [items, setItems] = useState<Item[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const busy = items.some((i) => i.streaming);
@@ -75,6 +88,9 @@ export function Chat() {
     <main className="main">
       <header className="main-header">
         <h2 className="main-title">新对话</h2>
+        <button type="button" className="icon-btn" title="设置" onClick={onOpenSettings}>
+          <Icon name="gear" size={16} />
+        </button>
       </header>
 
       <div className="main-scroll">
@@ -82,6 +98,11 @@ export function Chat() {
           <div className="welcome">
             <Logo size={44} />
             <h1>和你的 Harness 说点什么</h1>
+            {models?.currentModel?.startsWith("mock/") ?? true ? (
+              <p>当前是 <b>Mock 演示模式</b>，不联网也不花钱。在设置里添加模型服务商即可换成真实模型。</p>
+            ) : (
+              <p>当前模型：{models?.currentLabel ?? models?.currentModel}</p>
+            )}
           </div>
         ) : (
           <div className="messages">
@@ -100,7 +121,16 @@ export function Chat() {
       </div>
 
       <div className="composer-wrap">
-        <Composer busy={busy} onSend={(t) => void send(t)} onStop={runningTurn ? () => void cancelTurn(runningTurn) : undefined} />
+        {(modelError || models?.problem) && <p className="composer-error">{modelError ?? models?.problem}</p>}
+        <Composer
+          busy={busy}
+          models={models}
+          onSend={(t) => void send(t)}
+          onStop={runningTurn ? () => void cancelTurn(runningTurn) : undefined}
+          onModelsChange={onModelsChange}
+          onSelectModel={onSelectModel}
+          onOpenSettings={onOpenSettings}
+        />
         <p className="composer-foot">内容由 AI 生成，请仔细甄别</p>
       </div>
     </main>

@@ -1,6 +1,7 @@
 package com.pubbge.liharness.plugins.openai;
 
 import com.pubbge.liharness.kernel.ConfigurationException;
+import com.pubbge.liharness.kernel.Credentials;
 import com.pubbge.liharness.llm.ChatModel;
 import com.pubbge.liharness.llm.ModelInfo;
 import com.pubbge.liharness.llm.ModelProvider;
@@ -10,20 +11,24 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
-/** 一个兼容 OpenAI 接口的服务商。API Key 每次 {@link #open} 时从环境变量现取。 */
+/** 一个兼容 OpenAI 接口的服务商。API Key 每次 {@link #open} 时现取，用户更新 Key 后无需重新加载插件。 */
 final class OpenAiCompatibleProvider implements ModelProvider {
 
     static final int CONTEXT_WINDOW = 128_000;
     static final int MAX_OUTPUT_TOKENS = 8_192;
 
     private final OpenAiSettings.Provider settings;
+    private final String reasoningEffort;
+    private final Credentials credentials;
     private final Function<String, String> environment;
     private final HttpClient http;
     private final IdleWatch idleWatch;
 
-    OpenAiCompatibleProvider(OpenAiSettings.Provider settings, Function<String, String> environment, HttpClient http,
-            IdleWatch idleWatch) {
+    OpenAiCompatibleProvider(OpenAiSettings.Provider settings, String reasoningEffort, Credentials credentials,
+            Function<String, String> environment, HttpClient http, IdleWatch idleWatch) {
         this.settings = settings;
+        this.reasoningEffort = reasoningEffort;
+        this.credentials = credentials;
         this.environment = environment;
         this.http = http;
         this.idleWatch = idleWatch;
@@ -70,13 +75,14 @@ final class OpenAiCompatibleProvider implements ModelProvider {
         if (!settings.models().contains(model)) {
             throw new ConfigurationException(displayName() + " 下没有模型 " + model);
         }
-        return new OpenAiChatModel(http, endpoint(), apiKey().orElse(null), model, idleWatch);
+        return new OpenAiChatModel(http, endpoint(), apiKey().orElse(null), model, reasoningEffort, idleWatch);
     }
 
-    /** API Key：从 apiKeyEnv 指定的环境变量读取。 */
+    /** API Key：先找凭据文件，再找环境变量。 */
     Optional<String> apiKey() {
-        if (settings.apiKeyEnv() == null) {
-            return Optional.empty();
+        Optional<String> saved = credentials.find(OpenAiPlugin.credentialKey(settings.id()));
+        if (saved.isPresent() || settings.apiKeyEnv() == null) {
+            return saved;
         }
         return Optional.ofNullable(environment.apply(settings.apiKeyEnv())).filter(key -> !key.isBlank());
     }

@@ -33,13 +33,16 @@ final class OpenAiChatModel implements ChatModel {
     private final URI endpoint;
     private final String apiKey;
     private final String model;
+    private final String reasoningEffort;
     private final IdleWatch idleWatch;
 
-    OpenAiChatModel(HttpClient http, URI endpoint, String apiKey, String model, IdleWatch idleWatch) {
+    OpenAiChatModel(HttpClient http, URI endpoint, String apiKey, String model, String reasoningEffort,
+            IdleWatch idleWatch) {
         this.http = http;
         this.endpoint = endpoint;
         this.apiKey = apiKey;
         this.model = model;
+        this.reasoningEffort = reasoningEffort;
         this.idleWatch = idleWatch;
     }
 
@@ -49,7 +52,7 @@ final class OpenAiChatModel implements ChatModel {
             .timeout(RESPONSE_TIMEOUT)
             .header("Content-Type", "application/json")
             .header("Accept", "text/event-stream")
-            .POST(HttpRequest.BodyPublishers.ofString(OpenAiRequests.body(model, request)));
+            .POST(HttpRequest.BodyPublishers.ofString(OpenAiRequests.body(model, request, reasoningEffort)));
         if (apiKey != null) {
             builder.header("Authorization", "Bearer " + apiKey);
         }

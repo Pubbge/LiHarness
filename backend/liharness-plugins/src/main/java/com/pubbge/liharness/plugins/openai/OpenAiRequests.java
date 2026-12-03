@@ -14,12 +14,15 @@ final class OpenAiRequests {
     private OpenAiRequests() {
     }
 
-    static String body(String model, ChatRequest request) {
+    static String body(String model, ChatRequest request, String reasoningEffort) {
         ObjectNode body = MAPPER.createObjectNode();
         body.put("model", model);
         body.put("stream", true);
         body.putObject("stream_options").put("include_usage", true);
         body.put("max_tokens", request.maxOutputTokens());
+        if (reasoningEffort != null) {
+            body.put("reasoning_effort", reasoningEffort);
+        }
         ArrayNode messages = body.putArray("messages");
         if (!request.systemPrompt().isEmpty()) {
             messages.addObject().put("role", "system").put("content", request.systemPrompt());

@@ -1,8 +1,30 @@
 import { useEffect, useRef, useState } from "react";
+import type { ModelsOverview } from "../api/models";
+import { EffortPicker } from "./EffortPicker";
 import { Icon } from "./Icon";
+import { ModelPicker } from "./ModelPicker";
 
-/** 底部输入框：多行文本框（Enter 发送，Shift+Enter 换行），右下角是发送 / 停止按钮。 */
-export function Composer({ busy, onSend, onStop }: { busy: boolean; onSend: (text: string) => void; onStop?: () => void }) {
+/**
+ * 底部输入框。上面是多行文本框（Enter 发送，Shift+Enter 换行）；
+ * 下面一排：推理强度、模型选择、发送 / 停止。
+ */
+export function Composer({
+  busy,
+  models,
+  onSend,
+  onStop,
+  onModelsChange,
+  onSelectModel,
+  onOpenSettings,
+}: {
+  busy: boolean;
+  models: ModelsOverview | undefined;
+  onSend: (text: string) => void;
+  onStop?: () => void;
+  onModelsChange: (o: ModelsOverview) => void;
+  onSelectModel: (model: string) => void;
+  onOpenSettings: () => void;
+}) {
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -40,6 +62,8 @@ export function Composer({ busy, onSend, onStop }: { busy: boolean; onSend: (tex
       />
       <div className="composer-bar">
         <div className="grow" />
+        <EffortPicker overview={models} onChange={onModelsChange} />
+        <ModelPicker overview={models} onSelect={onSelectModel} onOpenSettings={onOpenSettings} />
         {busy ? (
           <button type="button" className="send-btn stop" onClick={onStop} disabled={!onStop} title="停止">
             <Icon name="stop" size={14} />

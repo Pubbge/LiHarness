@@ -7,6 +7,7 @@ import com.pubbge.liharness.llm.ModelId;
 import com.pubbge.liharness.llm.ModelInfo;
 import com.pubbge.liharness.llm.ModelProvider;
 import com.pubbge.liharness.llm.ResolvedModel;
+import com.pubbge.liharness.runtime.config.SettingsFile;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -18,9 +19,11 @@ public final class ProviderModelCatalog implements ModelCatalog {
     static final String FALLBACK_PROVIDER = "mock";
 
     private final Extensions<ModelProvider> providers;
+    private final SettingsFile settings;
 
-    public ProviderModelCatalog(Extensions<ModelProvider> providers) {
+    public ProviderModelCatalog(Extensions<ModelProvider> providers, SettingsFile settings) {
         this.providers = providers;
+        this.settings = settings;
     }
 
     @Override
@@ -30,12 +33,21 @@ public final class ProviderModelCatalog implements ModelCatalog {
 
     @Override
     public ModelId defaultModel() {
+        Optional<ModelId> configured = configured().filter(id -> problemWith(id).isEmpty());
+        if (configured.isPresent()) {
+            return configured.get();
+        }
         return providers.all().stream()
             .filter(p -> p.unavailableReason().isEmpty() && !p.models().isEmpty())
             .sorted(Comparator.comparing(p -> p.name().equals(FALLBACK_PROVIDER)))
             .findFirst()
             .map(p -> new ModelId(p.name(), p.models().get(0).name()))
-            .orElseThrow(() -> new ConfigurationException("没有可用的模型"));
+            .orElseThrow(() -> new ConfigurationException("没有可用的模型，请在设置中添加模型服务商"));
+    }
+
+    @Override
+    public Optional<String> configurationProblem() {
+        return configured().flatMap(this::problemWith);
     }
 
     @Override
@@ -46,6 +58,18 @@ public final class ProviderModelCatalog implements ModelCatalog {
         ModelProvider provider = providers.find(id.provider()).orElseThrow();
         ModelInfo info = provider.models().stream().filter(m -> m.name().equals(id.model())).findFirst().orElseThrow();
         return new ResolvedModel(id, info, provider.open(id.model()));
+    }
+
+    private Optional<ModelId> configured() {
+        String text = settings.read().defaultModel();
+        if (text == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(ModelId.parse(text));
+        } catch (IllegalArgumentException e) {
+            throw new ConfigurationException("settings.yaml 中的 defaultModel 写法不对：" + e.getMessage());
+        }
     }
 
     private Optional<String> problemWith(ModelId id) {
