@@ -5,15 +5,17 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.pubbge.liharness</groupId>
-    <artifactId>li-harness-parent</artifactId>
+    <artifactId>liharness-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>LiHarness</name>
 
+    <!-- 依赖方向：server → runtime + plugins → api。插件只能看到 api -->
     <modules>
-        <module>backend/liharness-plugin-api</module>
-        <module>backend/liharness-core</module>
-        <module>backend/liharness-app</module>
+        <module>backend/liharness-api</module>
+        <module>backend/liharness-runtime</module>
+        <module>backend/liharness-plugins</module>
+        <module>backend/liharness-server</module>
     </modules>
 
     <properties>
@@ -24,13 +26,28 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- 只导入 Spring Boot 的版本清单（BOM），不继承它的 parent -->
+            <!-- 只借用 Spring Boot 的版本清单统一管理 Jackson、SnakeYAML、JUnit 的版本，不会因此引入 Spring -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
                 <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.pubbge.liharness</groupId>
+                <artifactId>liharness-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.pubbge.liharness</groupId>
+                <artifactId>liharness-runtime</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.pubbge.liharness</groupId>
+                <artifactId>liharness-plugins</artifactId>
+                <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -43,8 +60,11 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>3.13.0</version>
                     <configuration>
-                        <!-- Spring 需要参数名来绑定 record 配置和请求参数 -->
+                        <!-- 绑定 record 形式的配置和请求体需要参数名 -->
                         <parameters>true</parameters>
+                        <compilerArgs>
+                            <arg>-Xlint:all,-serial,-processing</arg>
+                        </compilerArgs>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -56,6 +76,31 @@
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
                     <version>${spring-boot.version}</version>
+                </plugin>
+                <!-- 纯 Java 模块声明这个插件即可启用检查：一旦依赖了 Spring，构建失败 -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>3.5.0</version>
+                    <executions>
+                        <execution>
+                            <id>no-spring</id>
+                            <goals>
+                                <goal>enforce</goal>
+                            </goals>
+                            <configuration>
+                                <rules>
+                                    <bannedDependencies>
+                                        <excludes>
+                                            <exclude>org.springframework</exclude>
+                                            <exclude>org.springframework.*</exclude>
+                                        </excludes>
+                                        <message>${project.artifactId} 必须保持纯 Java，不能依赖 Spring</message>
+                                    </bannedDependencies>
+                                </rules>
+                            </configuration>
+                        </execution>
+                    </executions>
                 </plugin>
             </plugins>
         </pluginManagement>

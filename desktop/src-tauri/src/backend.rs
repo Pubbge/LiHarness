@@ -5,7 +5,7 @@
 //! 1. **回收**：上次应用崩溃留下的 Java 进程，先把它结束掉；
 //! 2. **分配端口**：找一个当前没人用的本机端口；
 //! 3. **生成令牌**：每次启动一个新的随机字符串，前端访问后端时要带上它；
-//! 4. **启动**：`java -jar liharness-app.jar ...`，日志写进文件；
+//! 4. **启动**：`java -jar liharness-server.jar ...`，日志写进文件；
 //! 5. **等待就绪**：反复请求 `/api/health`，直到返回 200；
 //! 6. **写运行记录**：把 PID / 端口 / jar 路径写进 `runtime/backend.json`（不写令牌）；
 //! 7. **退出**：应用关闭时请求 `/api/admin/shutdown`，等不及就强制结束。
@@ -126,7 +126,7 @@ impl LaunchSpec {
                 // 从 src-tauri 往上两级就是仓库根目录，再进入后端模块的 target 目录。
                 // jar 名字来自后端 pom.xml 的 <finalName>${project.artifactId}</finalName>。
                 PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../backend/liharness-app/target/li-harness-app.jar")
+                    .join("../../backend/liharness-server/target/liharness-server.jar")
             });
 
         // 字段名和变量名相同时可以简写：Self { java: java, jar: jar } → Self { java, jar }
