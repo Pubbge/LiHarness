@@ -8,4 +8,10 @@ public sealed interface LiveUpdate {
 
     record ReasoningDelta(String text) implements LiveUpdate {
     }
+
+    record ToolCallStarted(String callId, String toolName, String arguments) implements LiveUpdate {
+    }
+
+    record ToolProgress(String callId, String message) implements LiveUpdate {
+    }
 }

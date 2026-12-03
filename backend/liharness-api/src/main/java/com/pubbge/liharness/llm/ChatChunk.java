@@ -11,6 +11,12 @@ public sealed interface ChatChunk {
     record ReasoningDelta(String text) implements ChatChunk {
     }
 
+    /**
+     * 工具调用的一段。同一个调用的多个片段按 index 归并：id 和 name 只在第一段出现，arguments 分多段到达。
+     */
+    record ToolCallDelta(int index, String id, String name, String arguments) implements ChatChunk {
+    }
+
     /** 流的最后一个片段。 */
     record Finished(FinishReason reason, TokenUsage usage) implements ChatChunk {
     }

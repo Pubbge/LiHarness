@@ -2,6 +2,8 @@ package com.pubbge.liharness.session;
 
 import com.pubbge.liharness.llm.TokenUsage;
 import com.pubbge.liharness.llm.ToolCall;
+import com.pubbge.liharness.tool.ToolResult;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -29,6 +31,10 @@ public sealed interface SessionEvent {
         public AssistantMessage {
             toolCalls = toolCalls == null ? List.of() : List.copyOf(toolCalls);
         }
+    }
+
+    record ToolCallFinished(String callId, String toolName, ToolResult result, Duration duration)
+            implements SessionEvent {
     }
 
     /** 回合结束。每个 {@link TurnStarted} 都恰好对应一个这条事件。 */

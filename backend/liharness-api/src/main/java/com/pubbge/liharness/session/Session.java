@@ -21,6 +21,9 @@ public interface Session {
     /** 发布一条实时进度，不持久化。 */
     void publish(LiveUpdate update);
 
-    /** 由会话日志投影出的模型消息。 */
+    /**
+     * 由会话日志投影出的模型消息。保证每个工具调用都有对应的结果：
+     * 回合中途结束时，未执行的调用会补上一条"未执行"的错误结果。
+     */
     List<Message> messages();
 }

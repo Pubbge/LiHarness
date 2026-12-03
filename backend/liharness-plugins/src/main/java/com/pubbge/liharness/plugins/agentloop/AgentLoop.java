@@ -2,6 +2,7 @@ package com.pubbge.liharness.plugins.agentloop;
 
 import com.pubbge.liharness.agent.Agent;
 import com.pubbge.liharness.agent.AgentRun;
+import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.llm.ChatChunk;
 import com.pubbge.liharness.llm.ChatRequest;
 import com.pubbge.liharness.llm.ChatResponse;
@@ -10,24 +11,36 @@ import com.pubbge.liharness.llm.Message;
 import com.pubbge.liharness.llm.ModelCatalog;
 import com.pubbge.liharness.llm.ResolvedModel;
 import com.pubbge.liharness.llm.Tokens;
+import com.pubbge.liharness.llm.ToolCall;
+import com.pubbge.liharness.llm.ToolSpec;
 import com.pubbge.liharness.session.ContextUsage;
 import com.pubbge.liharness.session.LiveUpdate;
 import com.pubbge.liharness.session.Session;
 import com.pubbge.liharness.session.SessionEvent;
 import com.pubbge.liharness.session.TurnOutcome;
+import com.pubbge.liharness.tool.ToolContext;
+import com.pubbge.liharness.tool.ToolFilter;
+import com.pubbge.liharness.tool.ToolInvoker;
+import com.pubbge.liharness.tool.ToolResult;
+import java.time.Duration;
 import java.util.List;
 
 /**
- * 通用的对话 Agent：把会话日志投影成消息，调用当前模型，把回答追加进会话。
+ * 通用的对话 Agent：调用模型 → 执行它要求的工具 → 把结果追加进会话 → 再调用模型，
+ * 直到模型不再要求调用工具、达到最大步数或被取消。
  *
- * <p>无状态：每次都从会话日志投影出消息，同一实例可以同时服务多个会话。调用模型前记录上下文构成。
+ * <p>无状态：每一步都从会话日志投影出消息，同一实例可以同时服务多个会话。每次调用模型前记录上下文构成。
  */
 final class AgentLoop implements Agent {
 
+    private final int maxSteps;
     private final ModelCatalog models;
+    private final ToolInvoker tools;
 
-    AgentLoop(ModelCatalog models) {
+    AgentLoop(int maxSteps, ModelCatalog models, ToolInvoker tools) {
+        this.maxSteps = maxSteps;
         this.models = models;
+        this.tools = tools;
     }
 
     @Override
@@ -37,23 +50,46 @@ final class AgentLoop implements Agent {
 
     @Override
     public String description() {
-        return "通用助手：对话";
+        return "通用助手：对话、调用工具完成任务";
     }
 
     @Override
     public void run(AgentRun run) {
         Session session = run.session();
         ResolvedModel model = models.resolve(models.defaultModel());
-        run.cancel().throwIfCancelled();
-        List<Message> messages = session.messages();
-        ChatRequest request = new ChatRequest("", messages, model.info().maxOutputTokens());
-        session.append(new SessionEvent.ModelCalled(1, model.id().toString(), measure("", messages)), name());
-        ChatResponse response = model.model().stream(request, run.cancel()).collect(chunk -> forward(session, chunk));
-        session.append(new SessionEvent.AssistantMessage(response.text(), response.reasoning(), List.of(),
-            response.usage(), model.id().toString()), name());
-        if (response.finishReason() == FinishReason.MAX_TOKENS) {
-            run.endWith(TurnOutcome.MAX_TOKENS, "回答达到输出长度上限被截断了，可以回复“继续”让它接着写。");
+        for (int step = 1; step <= maxSteps; step++) {
+            run.cancel().throwIfCancelled();
+            String system = "";
+            List<ToolSpec> specs = tools.specs(ToolFilter.ALL);
+            List<Message> messages = session.messages();
+            ChatRequest request = new ChatRequest(system, messages, specs, model.info().maxOutputTokens());
+            session.append(new SessionEvent.ModelCalled(step, model.id().toString(), measure(system, specs, messages)), name());
+
+            ChatResponse response = model.model().stream(request, run.cancel()).collect(chunk -> forward(session, chunk));
+            session.append(new SessionEvent.AssistantMessage(response.text(), response.reasoning(), response.toolCalls(),
+                response.usage(), model.id().toString()), name());
+
+            if (!response.hasToolCalls()) {
+                if (response.finishReason() == FinishReason.MAX_TOKENS) {
+                    run.endWith(TurnOutcome.MAX_TOKENS, "回答达到输出长度上限被截断了，可以回复“继续”让它接着写。");
+                }
+                return;
+            }
+            for (ToolCall call : response.toolCalls()) {
+                runTool(run, call);
+            }
         }
+        run.endWith(TurnOutcome.MAX_STEPS,
+            "已达到单回合最大步数 " + maxSteps + "，回合被中止。可以回复“继续”让它接着做。");
+    }
+
+    private void runTool(AgentRun run, ToolCall call) {
+        Session session = run.session();
+        session.publish(new LiveUpdate.ToolCallStarted(call.id(), call.name(), call.arguments()));
+        long start = System.nanoTime();
+        ToolResult result = tools.invoke(call, ToolFilter.ALL, new LoopToolContext(run, call.id()));
+        session.append(new SessionEvent.ToolCallFinished(call.id(), call.name(), result,
+            Duration.ofNanos(System.nanoTime() - start)), name());
     }
 
     private static void forward(Session session, ChatChunk chunk) {
@@ -65,11 +101,16 @@ final class AgentLoop implements Agent {
     }
 
     /** 按来源拆分这次调用的上下文。 */
-    static ContextUsage measure(String system, List<Message> messages) {
+    static ContextUsage measure(String system, List<ToolSpec> specs, List<Message> messages) {
+        long toolTokens = specs.stream()
+            .mapToLong(s -> Tokens.estimate(s.name()) + Tokens.estimate(s.description()) + Tokens.estimate(s.parameters()))
+            .sum();
         int users = 0;
         int assistants = 0;
+        int results = 0;
         long userTokens = 0;
         long assistantTokens = 0;
+        long resultTokens = 0;
         for (Message message : messages) {
             switch (message.role()) {
                 case USER -> {
@@ -79,11 +120,42 @@ final class AgentLoop implements Agent {
                 case ASSISTANT -> {
                     assistants++;
                     assistantTokens += Tokens.estimate(message.text());
+                    for (ToolCall call : message.toolCalls()) {
+                        assistantTokens += Tokens.estimate(call.name()) + Tokens.estimate(call.arguments());
+                    }
+                }
+                case TOOL -> {
+                    results++;
+                    resultTokens += Tokens.estimate(message.text());
                 }
             }
         }
         return new ContextUsage(new ContextUsage.Part(system.isEmpty() ? 0 : 1, Tokens.estimate(system)),
-            ContextUsage.Part.EMPTY, new ContextUsage.Part(users, userTokens),
-            new ContextUsage.Part(assistants, assistantTokens), ContextUsage.Part.EMPTY);
+            new ContextUsage.Part(specs.size(), toolTokens), new ContextUsage.Part(users, userTokens),
+            new ContextUsage.Part(assistants, assistantTokens), new ContextUsage.Part(results, resultTokens));
+    }
+
+    /** 交给工具的运行环境：进度推给界面。 */
+    private record LoopToolContext(AgentRun run, String callId) implements ToolContext {
+
+        @Override
+        public Session session() {
+            return run.session();
+        }
+
+        @Override
+        public String turnId() {
+            return run.turnId();
+        }
+
+        @Override
+        public CancellationToken cancel() {
+            return run.cancel();
+        }
+
+        @Override
+        public void progress(String message) {
+            run.session().publish(new LiveUpdate.ToolProgress(callId, message));
+        }
     }
 }

@@ -17,7 +17,9 @@ import com.pubbge.liharness.runtime.kernel.PluginHost;
 import com.pubbge.liharness.runtime.kernel.ServiceRegistry;
 import com.pubbge.liharness.runtime.llm.ProviderModelCatalog;
 import com.pubbge.liharness.runtime.session.EventSourcedSessions;
+import com.pubbge.liharness.runtime.tool.ToolPipeline;
 import com.pubbge.liharness.session.Sessions;
+import com.pubbge.liharness.tool.ToolInvoker;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -32,8 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 一个运行中的 LiHarness 实例：内核、内核服务和已安装的插件。
  *
- * <p>启动时先把内核服务（{@link Credentials}、{@link Sessions}、{@link ModelCatalog}）注册到服务表，
- * 再按顺序安装插件。外层（如 HTTP 服务）只通过这个类访问内核。
+ * <p>启动时先把内核服务（{@link Credentials}、{@link Sessions}、{@link ToolInvoker}、{@link ModelCatalog}）
+ * 注册到服务表，再按顺序安装插件。外层（如 HTTP 服务）只通过这个类访问内核。
  */
 public final class Harness implements AutoCloseable {
 
@@ -63,6 +65,7 @@ public final class Harness implements AutoCloseable {
         services.provide(Credentials.class, credentials);
         services.provide(Sessions.class, sessions);
         services.provide(ModelCatalog.class, models);
+        services.provide(ToolInvoker.class, new ToolPipeline(extensions.extensions(ExtensionPoints.TOOL)));
         builder.plugins.forEach(plugins::install);
     }
 

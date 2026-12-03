@@ -160,7 +160,7 @@ class ModelController {
         ModelId id = request == null || request.model() == null ? harness.models().defaultModel() : ModelId.parse(request.model());
         ResolvedModel model = harness.models().resolve(id);
         long start = System.nanoTime();
-        String reply = model.model().stream(new ChatRequest("", List.of(Message.user("ping")), 16),
+        String reply = model.model().stream(new ChatRequest("", List.of(Message.user("ping")), List.of(), 16),
             CancellationToken.NONE).collect(chunk -> { }).text();
         long millis = (System.nanoTime() - start) / 1_000_000;
         return new TestResult(true, "连接成功，用时 " + millis + " 毫秒" + (reply.isBlank() ? "" : "，模型回复：" + abbreviate(reply)), millis);

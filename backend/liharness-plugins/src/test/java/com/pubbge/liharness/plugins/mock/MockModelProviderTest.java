@@ -19,9 +19,9 @@ class MockModelProviderTest {
     void echoesLastUserMessageWithFinishedChunkAndUsage() {
         var provider = new MockModelProvider();
         assertTrue(provider.unavailableReason().isEmpty());
-        var messages = List.of(Message.user("之前的问题"), Message.assistant("之前的回答"),
-            Message.user("最新的问题"), Message.assistant("忽略这条助手消息"));
-        var request = new ChatRequest("测试提示词", messages, 8192);
+        var messages = List.of(Message.user("之前的问题"), Message.assistant("之前的回答", List.of()),
+            Message.user("最新的问题"), Message.assistant("忽略这条助手消息", List.of()));
+        var request = new ChatRequest("测试提示词", messages, List.of(), 8192);
         var chunks = new ArrayList<ChatChunk>();
         var response = provider.open("echo").stream(request, CancellationToken.NONE).collect(chunks::add);
         assertTrue(response.text().startsWith("（Mock 模型）已收到：最新的问题。"));
@@ -39,8 +39,8 @@ class MockModelProviderTest {
     void handlesEmptyInputAndIdentityQuestion() {
         var model = new MockModelProvider().open("echo");
         assertEquals("（Mock 模型）请输入内容。",
-            model.stream(new ChatRequest("", List.of(), 8192), CancellationToken.NONE).collect(c -> {}).text());
-        assertTrue(model.stream(new ChatRequest("", List.of(Message.user("你是谁")), 8192), CancellationToken.NONE)
+            model.stream(new ChatRequest("", List.of(), List.of(), 8192), CancellationToken.NONE).collect(c -> {}).text());
+        assertTrue(model.stream(new ChatRequest("", List.of(Message.user("你是谁")), List.of(), 8192), CancellationToken.NONE)
             .collect(c -> {}).text().contains("我是不联网的演示模型"));
         assertThrows(ConfigurationException.class, () -> new MockModelProvider().open("unknown"));
     }

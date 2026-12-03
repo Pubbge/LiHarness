@@ -1,0 +1,21 @@
+package com.pubbge.liharness.tool;
+
+import com.pubbge.liharness.cancel.CancellationToken;
+import com.pubbge.liharness.session.Session;
+
+/** 一次工具调用的运行环境。 */
+public interface ToolContext {
+
+    /** 发起调用的会话。 */
+    Session session();
+
+    String turnId();
+
+    /** 这次工具调用的 id，对应模型给出的 {@code ToolCall#id()}。 */
+    String callId();
+
+    CancellationToken cancel();
+
+    /** 报告进度，界面上会实时显示。耗时较长的工具应当定期调用。 */
+    void progress(String message);
+}

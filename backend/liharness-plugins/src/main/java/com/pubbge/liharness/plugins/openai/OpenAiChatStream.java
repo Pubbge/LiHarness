@@ -21,7 +21,8 @@ import java.util.Optional;
  * 把 SSE 响应体解析成 {@link ChatChunk}。一个 SSE 事件可能产生多个片段，多出来的先缓存，下次 {@link #next()} 再返回。
  *
  * <p>结束标记 {@link ChatChunk.Finished} 在收到 {@code [DONE]} 或流结束时发出：用量通常在最后一个事件里单独到达，
- * 所以不能一看到 finish_reason 就结束。
+ * 所以不能一看到 finish_reason 就结束。部分服务在返回工具调用时 finish_reason 仍写 stop，这里按是否出现过
+ * 工具调用来纠正。
  *
  * <p>超过 idleTimeout 没有收到任何数据时以 TIMEOUT 失败；取消令牌被取消时关闭连接，使阻塞的读取立即返回。
  */
@@ -36,6 +37,7 @@ final class OpenAiChatStream implements ChatStream {
     private final Deque<ChatChunk> pending = new ArrayDeque<>();
     private String finishReason;
     private TokenUsage usage = TokenUsage.ZERO;
+    private boolean sawToolCall;
     private boolean finished;
     private volatile boolean timedOut;
 
@@ -109,6 +111,12 @@ final class OpenAiChatStream implements ChatStream {
         JsonNode delta = choice.path("delta");
         text(delta, "reasoning_content").ifPresent(t -> pending.add(new ChatChunk.ReasoningDelta(t)));
         text(delta, "content").ifPresent(t -> pending.add(new ChatChunk.TextDelta(t)));
+        for (JsonNode call : delta.path("tool_calls")) {
+            sawToolCall = true;
+            JsonNode function = call.path("function");
+            pending.add(new ChatChunk.ToolCallDelta(call.path("index").asInt(0), textOrNull(call, "id"),
+                textOrNull(function, "name"), textOrNull(function, "arguments")));
+        }
         if (choice.hasNonNull("finish_reason")) {
             finishReason = choice.get("finish_reason").asText();
         }
@@ -126,6 +134,9 @@ final class OpenAiChatStream implements ChatStream {
     }
 
     private FinishReason reason() {
+        if (sawToolCall || "tool_calls".equals(finishReason) || "function_call".equals(finishReason)) {
+            return FinishReason.TOOL_USE;
+        }
         return "length".equals(finishReason) ? FinishReason.MAX_TOKENS : FinishReason.END_TURN;
     }
 
@@ -140,6 +151,11 @@ final class OpenAiChatStream implements ChatStream {
     private static Optional<String> text(JsonNode node, String field) {
         JsonNode value = node.get(field);
         return value == null || value.isNull() || value.asText().isEmpty() ? Optional.empty() : Optional.of(value.asText());
+    }
+
+    private static String textOrNull(JsonNode node, String field) {
+        JsonNode value = node.get(field);
+        return value == null || value.isNull() ? null : value.asText();
     }
 
     private static String abbreviate(String text) {
