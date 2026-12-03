@@ -3,6 +3,7 @@ package com.pubbge.liharness.plugins;
 import com.pubbge.liharness.kernel.Plugin;
 import com.pubbge.liharness.plugins.agentloop.AgentLoopPlugin;
 import com.pubbge.liharness.plugins.calculator.CalculatorPlugin;
+import com.pubbge.liharness.plugins.compaction.CompactionPlugin;
 import com.pubbge.liharness.plugins.filesystem.FilesystemPlugin;
 import com.pubbge.liharness.plugins.guardrails.GuardrailsPlugin;
 import com.pubbge.liharness.plugins.jsonlstore.JsonlStorePlugin;
@@ -39,6 +40,7 @@ public final class BuiltinPlugins {
             new MemoryPlugin(),
             new TodoPlugin(),
             new SkillsPlugin(),
+            new CompactionPlugin(),
             new BasePromptPlugin(),
             new AgentLoopPlugin());
     }

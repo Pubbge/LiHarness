@@ -68,6 +68,18 @@ public sealed interface SessionEvent {
     record TurnFinished(String turnId, TurnOutcome outcome, String error, TokenUsage usage) implements SessionEvent {
     }
 
+    /**
+     * 历史被压缩：序号小于 keepFromSequence 的内容由 summary 代替，之后的原样保留。
+     *
+     * @param mode           {@code summary} 由模型生成摘要；{@code sliding} 摘要失败，直接丢弃旧内容
+     * @param messagesBefore 压缩前的消息数
+     * @param compacted      被压缩的消息数
+     * @param kept           原样保留的消息数
+     */
+    record Compacted(String summary, long keepFromSequence, String mode, int messagesBefore, int compacted, int kept)
+            implements SessionEvent {
+    }
+
     /** 用户清空了对话。之前的内容不再发给模型，也不再显示。 */
     record HistoryCleared() implements SessionEvent {
     }
