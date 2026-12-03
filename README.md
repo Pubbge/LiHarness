@@ -2,17 +2,17 @@
 
 # LiHarness
 
-**可扩展的桌面 AI Agent Harness**
+**一切皆插件的桌面 AI Agent Harness**
 
-Java 智能体内核 · Tauri 2 原生外壳 · React 本地控制台
+Java 插件内核 · Tauri 2 原生外壳 · React 本地控制台
 
-[![Status](https://img.shields.io/badge/status-WIP-orange)](docs/roadmap.md)
-[![Java](https://img.shields.io/badge/Java-17%2B-007396?logo=openjdk)](https://openjdk.org/)
+[![Version](https://img.shields.io/badge/version-0.1.0-orange)](CHANGELOG.md)
+[![Java](https://img.shields.io/badge/Java-17-007396?logo=openjdk)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.1-6DB33F?logo=springboot)](https://spring.io/projects/spring-boot)
 [![Tauri](https://img.shields.io/badge/desktop-Tauri%202-24c8db?logo=tauri)](https://v2.tauri.app/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[这是什么](#这是什么) · [架构](#架构) · [技术栈](#技术栈) · [学习路线](#学习路线) · [路线图](docs/roadmap.md) · [参与贡献](CONTRIBUTING.md)
+[这是什么](#这是什么) · [功能](#功能) · [快速开始](#快速开始) · [架构](#架构) · [从零实现教程](docs/tutorial/README.md) · [文档](docs/README.md)
 
 </div>
 
@@ -20,112 +20,127 @@ Java 智能体内核 · Tauri 2 原生外壳 · React 本地控制台
 
 ## 这是什么
 
-LiHarness 是一个跑在桌面上的 **AI Agent Harness（智能体运行框架）**，同时也是一套从零实现它的教程。
+LiHarness 是一个跑在桌面上的 **AI Agent Harness**，同时也是一套从零把它写出来的教程。
 
-Harness 是包在大模型外面的那层运行时：组装上下文、调用模型、执行工具、守护安全边界、管理会话与记忆。Anthropic 在 [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) 里总结过：表现好的 Agent 往往不依赖复杂框架，本质是**模型在循环里根据环境反馈调用工具**。
+Harness 是包在大模型外面的那层运行时：组装上下文、调用模型、执行工具、守住安全边界、管理会话。模型负责"想"，Harness 负责"让它能做事，并且做得安全、可观察"。
 
-LiHarness 分两个阶段实现：
+LiHarness 的核心设计是**一切皆插件**：
 
-1. **第一阶段：最小可用 Harness（MVP）**。一个能用的桌面 Agent：流式对话、工具、护栏与审批、多会话、上下文管理、技能、子代理、MCP。
-2. **第二阶段：完整 Harness**。在 MVP 之上开放扩展点：插件 SDK、外部插件热插拔、插件市场、多模型管理。
+- 内核只提供插件宿主、扩展点、服务表、会话和回合调度；
+- 模型服务商、工具、护栏、会话存储、系统提示词、Agent 本身，都是插件；
+- 插件可以在运行时停用和启用，停用时它注册过的一切自动撤销；
+- 插件之间通过"服务"协作，依赖的服务不在时，内核自动等待或停用。
 
-设计原则是**固定内核 + 扩展点插件**：模型适配、Agent 循环、会话存储、上下文管理、护栏与审批是稳定的内核；插件通过工具、提示词段落、钩子、事件订阅、技能这几个扩展点增加能力，但不替换内核。
+## 功能
 
-## 核心特性
-
-| 能力 | 说明 | 阶段 |
-|---|---|---|
-| 🔁 Agent Loop | 模型 ⇄ 工具循环，带不变量校验与最大步数保险丝 | 一 |
-| 🌊 流式输出 | OpenAI 兼容协议，SSE 增量推送文本、工具调用、审批请求与错误 | 一 |
-| 🛠️ 内置工具 | 文件读写搜索、命令执行、网页获取、计算器等，工作区沙箱 | 一 |
-| 🛡️ 护栏与审批 | 策略链 + 人工审批（human-in-the-loop），白名单外的命令必须用户批准 | 一 |
-| 📊 全程可观测 | 工具卡片与进度、回合日志、token 用量与上下文水位、诊断信息 | 一 |
-| 💾 多会话 | JSONL 文件，只追加、崩溃容忍，每个会话独立的工作区 | 一 |
-| 🧠 上下文工程 | 提示词段落、项目说明文件、token 估算与校准、两级压缩 | 一 |
-| 🔌 技能 / 待办 / 子代理 / MCP | 渐进式披露的技能、待办清单、独立上下文的子代理、MCP 服务器接入 | 一 |
-| 🧩 插件 SDK | 工具、提示词段落、钩子、事件订阅、技能五个扩展点；停用时自动撤销 | 二 |
-| 📦 插件市场 | 外部插件 jar 热插拔、类加载隔离、目录与校验 | 二 |
-| 🗂️ 多模型 | 模型列表、默认模型、每个会话单独选择 | 二 |
-| 🖥️ 原生桌面 | Tauri 2 负责进程生命周期与本机能力，前端不直接暴露命令执行面 | 一 / 二 |
-
-## 架构
-
-![LiHarness 总体架构](docs/images/architecture-overview.svg)
-
-一句话：**智能体逻辑全部在 Java，桌面外壳只负责进程生命周期、本机能力和流式交互；Java 后端是固定内核 + 扩展点插件。** 详见 [架构设计](docs/architecture.md) 与 [插件与扩展点](docs/plugin-architecture.md)。
-
-## 技术栈
-
-| 层 | 选择 |
+| 能力 | 说明 |
 |---|---|
-| 后端语言 | Java 17（LTS） |
-| 应用框架 | Spring Boot 3.4.1（只用于应用层，智能体内核与插件 SDK 不依赖 Spring） |
-| 构建 | Maven 多模块 + Maven Wrapper |
-| 存储 | JSONL 文件（会话）+ YAML 文件（设置，`~/.liharness`）+ `.credentials.yaml` 或环境变量（API Key） |
-| 桌面外壳 | Tauri 2（Rust） |
-| 前端 | React 19 + TypeScript + Vite |
-| 通信 | 本机 HTTP（REST + SSE），每次启动生成令牌 |
-| 打包 | jlink 精简 JRE + Tauri bundler |
-
-选型理由见 [技术选型](docs/tech-stack.md) 与 [架构决策记录](docs/adr/README.md)。
-
-## 学习路线
-
-教程在 [`docs/guide/`](docs/guide/)，每章结构固定：**本章目标 → 为什么 → 知识点 → 跟着写 → 验收标准 → 常见坑 → 练习**。
-
-| 阶段 | 章节 |
-|---|---|
-| 一 · 地基 | [00 环境准备](docs/guide/00-setup.md) · [01 后端骨架](docs/guide/01-backend-skeleton.md) · [02 桌面骨架与 Rust 进程管家](docs/guide/02-desktop-shell.md) · [03 流式通道](docs/guide/03-streaming.md) |
-| 一 · Agent 核心 | [04 模型端口与 Mock 模型](docs/guide/04-model-protocol.md) · [05 接入真实模型](docs/guide/05-real-model.md) · [06 最小 Agent Loop](docs/guide/06-agent-loop.md) · [07 工具系统](docs/guide/07-tools.md) · [08 模型设置、重试与思考过程](docs/guide/08-model-settings.md) |
-| 一 · 工程化 | [09 执行观测](docs/guide/09-observability.md) · [10 护栏与审批](docs/guide/10-guardrails.md) · [11 会话持久化](docs/guide/11-sessions.md) · [12 上下文管理](docs/guide/12-context.md) |
-| 一 · 进阶能力 | [13 技能、待办与子代理](docs/guide/13-skills-todo-subagent.md) · [14 MCP 接入](docs/guide/14-mcp.md) → **v0.1 MVP** |
-| 二 · 可扩展平台 | 15 多模型管理 · 16 插件 SDK 与扩展点 · 17 插件宿主 · 18 插件市场 |
-| 二 · 交付 | 19 原生能力 · 20 打包发布与评测 → **v1.0**（每章要做什么见 [第二阶段需求](docs/phase2-requirements.md)） |
-
-> 第一阶段（第 00–14 章）已全部写完，第二阶段的需求已整理好，进度见 [路线图](docs/roadmap.md)。每章末尾的 git tag（如 `m06-agent-loop`）可以作为进度检查点。
-
-## 目录结构
-
-```text
-LiHarness/
-├── pom.xml                          # Maven 父工程
-├── backend/
-│   ├── liharness-plugin-api/        # 对外契约（只依赖 JDK）：Tool 接口；（二）Plugin、PluginContext、HookPoint
-│   ├── liharness-core/              # 智能体内核（纯 Java）：模型、Agent 循环、工具、权限、会话、上下文、技能、MCP
-│   └── liharness-app/               # Spring Boot 应用：REST + SSE、模型与设置的用例、组装内核；（二）插件宿主
-├── desktop/                         # Tauri 2 应用
-│   ├── src/                         # React 19 + TypeScript
-│   └── src-tauri/                   # Rust 进程管家与原生能力
-├── examples/hello-plugin/           # （二）外部插件示例（独立 Maven 工程）
-├── scripts/                         # 构建运行时、设置版本号
-└── docs/                            # 架构、ADR、教程、架构图
-```
+| 模型 | 任意 OpenAI 兼容服务（DeepSeek、GLM、Kimi、通义、Ollama……），流式输出、思考过程、推理强度；没有 Key 时用不联网的 Mock 模型 |
+| 设置页 | 按服务商管理模型，测试连接；输入框旁按服务商分组选择模型 |
+| 会话 | 每个会话是一份只追加的事件日志，存成 JSONL 文件；刷新、重启不丢，断线续传 |
+| Agent Loop | "调用模型 → 执行工具 → 再调用模型"的循环，最大步数、取消、空闲超时 |
+| 工具 | 时间、计算器、天气（演示）、文件读写 / 编辑 / 查找 / 搜索、执行命令、抓取网页 |
+| 护栏 | 输入输出守卫、敏感词、禁用工具；只读白名单外的命令必须在界面上人工批准 |
+| 上下文 | 插件贡献的系统提示词段落、跨轮记忆、待办清单、对话过长时自动压缩 |
+| 技能 | `SKILL.md` 说明书按需注入，清单常驻、全文按需 |
+| 多 Agent | 用一个 md 文件定义角色；`subagent` 工具把子任务委派给子会话 |
+| MCP | 通过 stdio 接入 MCP 服务器，它的工具和内置工具走同一条管线 |
+| 可观测 | 工具卡片、执行时序图、上下文构成、各插件的观测面板 |
 
 ## 快速开始
 
-> 代码随教程逐章实现，以下命令在对应章节完成后可用。
+需要 JDK 17、Node.js 20+、Rust stable，以及 [Tauri 2 的系统依赖](https://v2.tauri.app/start/prerequisites/)。
 
 ```bash
-# 后端单独运行（第 01 章起）
-./mvnw -pl backend/liharness-app -am spring-boot:run
+# 1. 构建后端（桌面外壳会从 backend/liharness-server/target/ 启动这个 jar）
+./mvnw -q package -DskipTests
 
-# 桌面应用（第 02 章起）
-cd desktop && npm install && npm run tauri dev
+# 2. 启动桌面应用，它会自动拉起后端
+cd desktop
+npm install
+npm run tauri dev
 ```
 
-## 安全
+打开后不需要任何配置就能对话：默认是不联网的 Mock 模型。在"设置 → 模型"里给某个服务商填上 API Key、点"测试连接"，再在输入框旁边的模型选择器里选它，就换成了真实模型。
 
-LiHarness 会让模型在你的电脑上读写文件、执行命令。后端只监听 `127.0.0.1`，每次启动生成随机令牌，所有危险操作经过护栏与人工审批。发现安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
+只想调试后端时，可以单独启动（dev 模式：端口 8765，令牌 `dev-token`，数据目录 `~/.liharness-dev`）：
+
+```bash
+java -jar backend/liharness-server/target/liharness-server.jar --spring.profiles.active=dev
+curl -H "Authorization: Bearer dev-token" http://127.0.0.1:8765/api/health
+```
+
+运行测试：
+
+```bash
+./mvnw test              # 后端
+cd desktop && npm test   # 前端
+```
+
+更多细节见 [快速熟悉手册](docs/quickstart.md) 和 [开发者指南](docs/developer-guide.md)。
+
+## 架构
+
+```mermaid
+flowchart LR
+    subgraph desktop["桌面应用（Tauri 2）"]
+        Rust["Rust 进程管家<br/>启动 / 健康检查 / 回收"]
+        UI["React 控制台<br/>对话、设置、观测面板"]
+    end
+    subgraph backend["Java 后端进程"]
+        Server["server<br/>Spring Boot：HTTP + SSE"]
+        Runtime["runtime<br/>插件内核、会话、回合"]
+        Plugins["plugins<br/>18 个内置插件"]
+        API["api<br/>插件契约（纯 Java）"]
+    end
+    Rust -- "java -jar + 启动令牌" --> Server
+    UI -- "REST + SSE（本机回环）" --> Server
+    Server --> Runtime --> API
+    Server --> Plugins --> API
+```
+
+- **桌面外壳只管进程和界面。** 智能体逻辑全部在 Java 后端；Rust 负责拉起后端、传入端口和令牌、退出时回收进程。
+- **后端分四个模块。** `api` 是插件契约，只依赖 JDK；`runtime` 实现内核；`plugins` 是内置插件，只能看到 `api`；`server` 是唯一认识 Spring 的模块。依赖方向由 Maven 强制。
+- **会话是事件日志。** 回合的每一步都追加成事件，发给模型的消息、界面上的对话和时序图、磁盘上的文件，都从同一份日志投影出来。
+
+详见 [架构总览](docs/architecture.md) 和 [插件架构](docs/plugin-architecture.md)。
+
+## 仓库结构
+
+```
+backend/
+  liharness-api/       插件契约：Plugin、ExtensionPoint、Tool、ChatModel、Session……
+  liharness-runtime/   内核：PluginHost、服务表、会话、回合调度、工具管线、配置文件
+  liharness-plugins/   内置插件：模型、工具、护栏、存储、提示词、技能、子代理、MCP、压缩
+  liharness-server/    Spring Boot：REST 与 SSE 接口、令牌校验、父进程看门狗
+desktop/
+  src/                 React 前端
+  src-tauri/           Rust 外壳：后端进程管家
+docs/
+  tutorial/            从零实现教程（第 00–17 章）
+  adr/                 架构决策记录
+```
+
+## 从零实现教程
+
+[docs/tutorial](docs/tutorial/README.md) 带你从一个只有骨架的工程开始，一章一章把 LiHarness 写出来：先用 `HttpClient` 直接调模型，再一步步抽出接口、引入插件内核、会话事件日志、工具、护栏、技能、多 Agent 和 MCP。每一章都有对应的分支，可以随时对照。
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [快速熟悉手册](docs/quickstart.md) | 30 分钟建立整体印象：心智模型、一个回合的生命周期、文件地图 |
+| [开发者指南](docs/developer-guide.md) | 每个部分的详细说明，以及"我要加一个能力该改哪里" |
+| [架构总览](docs/architecture.md) | 进程、模块、内核、会话与回合 |
+| [插件架构](docs/plugin-architecture.md) | 插件、扩展点、服务、作用域、生命周期，以及怎么写一个插件 |
+| [技术选型](docs/tech-stack.md) | 用了什么、为什么 |
+| [路线图](docs/roadmap.md) | 已完成的和接下来要做的 |
+| [架构决策记录](docs/adr/README.md) | 每个关键决定的背景和取舍 |
 
 ## 参与贡献
 
-欢迎 Issue 和 PR，尤其是教程勘误、各平台的踩坑记录，以及第二阶段之后的新插件。开始前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [行为准则](CODE_OF_CONDUCT.md)。
-
-## 致谢
-
-- Anthropic：[Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)、[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
-- [Tauri](https://tauri.app/)、[Spring Boot](https://spring.io/projects/spring-boot)、[Model Context Protocol](https://modelcontextprotocol.io/)
+欢迎提 Issue 和 PR，见 [参与贡献](CONTRIBUTING.md)。安全问题请按 [安全策略](SECURITY.md) 私下报告。
 
 ## 许可证
 
-[MIT](LICENSE) © 2026 Pubbge
+[MIT](LICENSE)

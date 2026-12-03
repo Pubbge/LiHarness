@@ -2,7 +2,7 @@
 
 > 面向第一次接触本项目的开发者：读完应当能回答三个问题——**它由哪些部分组成**、**一次对话在内部是怎么跑完的**、**我要加一个能力该改哪里**。
 >
-> 本文对应 `rewrite/plugin-architecture` 分支的代码（四模块：api / runtime / plugins / server）。`docs/architecture.md`、`docs/plugin-architecture.md` 和 README 中的部分描述（如 `liharness-core`、`liharness-app`、"第一阶段没有插件系统"）写于重写之前，以本文和代码为准。
+> 本文对应 `main` 分支的代码（四模块：api / runtime / plugins / server）。全局结构见 [架构总览](architecture.md)，插件机制见 [插件架构](plugin-architecture.md)。
 
 ---
 
@@ -1030,7 +1030,7 @@ Harness harness = Harness.builder()
 - **外部插件**：`Plugin` 要求无参构造器是为外部 jar 预留的，但独立类加载器、清单与版本检查、插件市场都还没实现，目前只能通过 `BuiltinPlugins` 内置；
 - **settings.yaml 注释**：通过程序写入时会重新排版，手写注释会丢失；
 - **技能 / 角色文件热加载**：修改后需要重新启用对应插件（`skills` / `agent-loop`）才会生效；
-- **每个会话单独选模型**：目前 Agent 的模型来自角色文件或全局默认模型，会话级选择属于第二阶段的多模型管理；
+- **每个会话单独选模型**：目前 Agent 的模型来自角色文件或全局默认模型，会话级选择还没有实现（见 [路线图](roadmap.md)）；
 - **MCP**：只支持 stdio 传输；
 - **上下文估算**：`Tokens.estimate` 是近似值，压缩按消息数触发而不是按 token 水位。
 

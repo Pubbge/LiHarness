@@ -1,6 +1,6 @@
 # ADR-0012：用户配置目录 `~/.liharness` + YAML + 模型注册表
 
-- 状态：已采纳
+- 状态：已废弃（被 [ADR-0016](0016-plugin-settings-and-credentials.md) 取代）
 - 日期：2026-11-27
 
 ## 背景

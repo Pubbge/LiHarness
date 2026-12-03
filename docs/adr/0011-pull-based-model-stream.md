@@ -1,6 +1,6 @@
 # ADR-0011：模型端口用“拉取式流 + 细粒度片段”，领域层拼装，取消由关闭流实现
 
-- 状态：已采纳（2026-11-26 修订：片段改成细粒度、完整消息改由领域层拼装、接口改名并移入分层包结构）
+- 状态：已废弃（被 [ADR-0015](0015-model-stream-and-cancellation.md) 取代；2026-11-26 曾修订：片段改成细粒度、完整消息改由领域层拼装、接口改名并移入分层包结构）
 - 日期：2026-11-26
 
 ## 背景
@@ -16,7 +16,7 @@ ChatResponse chat(ChatRequest request, StreamListener listener, CancellationToke
 - **接口里混进了和“聊天”无关的东西**：监听器是界面的事，取消令牌是回合的事。每个模型实现都要处理它们；
 - **推送式回调难以组合**：重试层要包一层监听器、判断“有没有输出过文字”；摘要器不需要逐字输出，也得传一个空监听器。
 
-第一次修订改成了拉取式的 `ChatStream`，但片段很粗（只有 `TextDelta` 和带完整回复的 `Completed`），**每个适配器都要自己拼工具调用、自己处理各家的不规范**；还保留了一个 `chat()` 默认方法，等于有两个生成入口。对照 deepseek-harness-java（适配器只翻译出细粒度的 `StreamChunk`，领域层的 `BlockAssembler` 统一拼装，`LlmGenerationService` 统一读流）后，决定再修订一次。完整的对比见 [设计评审：模型流式接口与包分层](../design/model-stream-and-packages.md)。
+第一次修订改成了拉取式的 `ChatStream`，但片段很粗（只有 `TextDelta` 和带完整回复的 `Completed`），**每个适配器都要自己拼工具调用、自己处理各家的不规范**；还保留了一个 `chat()` 默认方法，等于有两个生成入口。对照其他 Java Harness 的做法（适配器只翻译出细粒度的 `StreamChunk`，领域层的 `BlockAssembler` 统一拼装，`LlmGenerationService` 统一读流）后，决定再修订一次。（当时的设计评审文档已随重写删除。）
 
 ## 决定
 
@@ -38,7 +38,7 @@ sealed interface StreamChunk {
 }
 ```
 
-- **拉取式**：调用方自己决定什么时候读下一个片段，像读文件一样。（deepseek-harness-java 用 `Flow.Publisher` 推送；我们的 Agent Loop 是一个顺序推进的循环，拉取让它保持为普通的顺序代码，错误就是异常。）
+- **拉取式**：调用方自己决定什么时候读下一个片段，像读文件一样。（有的实现用 `Flow.Publisher` 推送；我们的 Agent Loop 是一个顺序推进的循环，拉取让它保持为普通的顺序代码，错误就是异常。）
 - **适配器只翻译**：把各家的原始数据一对一翻译成片段，不拼装、不整理。
 - **领域层拼装**：`domain.llm.service.ResponseAssembler` 按 index 拼工具调用，统一处理“有工具调用就是 TOOL_USE”“截断时丢掉半截工具调用”“补 id”“丢掉没有名字的碎片”。
 - **领域服务读流**：`LlmGenerationService.generate(request, cancel[, observer])` 开流、把每个片段交给拼装器和 observer、用 `cancel.onCancel(stream::close)` 把取消接到流上、保证关流。Agent Loop、模型连通性测试、摘要器都用它。端口上没有 `chat()`。
@@ -52,7 +52,7 @@ sealed interface StreamChunk {
 |---|---|
 | 监听器 + 令牌参数（最初的版本） | 见背景 |
 | 粗粒度片段 + 适配器自己拼（第一次修订） | 每加一个模型服务就要再写一遍拼装和整理；无法显示思考过程、重试进度 |
-| `Flow.Publisher`（deepseek-harness-java）/ Reactor `Flux` | 片段在模型的线程上回调，错误要从 `onError` 绕回调用线程；取消要等下一个片段到来才生效；Reactor 会让 core 多一个依赖 |
+| `Flow.Publisher` / Reactor `Flux` | 片段在模型的线程上回调，错误要从 `onError` 绕回调用线程；取消要等下一个片段到来才生效；Reactor 会让 core 多一个依赖 |
 | `Iterator<StreamChunk>` | `hasNext()` 不能抛受检异常，也没有 `close()` |
 
 ## 后果

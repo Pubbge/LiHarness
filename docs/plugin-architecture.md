@@ -1,167 +1,159 @@
-# 插件与扩展点
+# 插件架构
 
-> 第二阶段（第 15–18 章）的设计。第一阶段没有插件系统，但代码按这里的边界组织，方便第二阶段直接把扩展点提出来。
+> LiHarness 的内核只负责"装载插件、记账、调度"。模型服务商、工具、护栏、会话存储、系统提示词、Agent，全都是插件。本文讲清楚插件机制的几个概念、它们怎么配合，以及怎么写一个插件。
 
-## 1. 设计原则
+背景见 [ADR-0013：一切皆插件](adr/0013-everything-is-a-plugin.md)。代码在 `liharness-api` 的 `kernel` 包（契约）和 `liharness-runtime` 的 `kernel` 包（实现）。
 
-**插件只能“加能力”，不能“换内核”。**
+## 1. 四个概念
 
-| | 允许 | 不允许 |
+| 概念 | 是什么 | 类比 Android |
 |---|---|---|
-| 插件 | 注册工具、加提示词段落、挂钩子、订阅事件、附带技能 | 替换模型适配、Agent 循环、会话存储、上下文组装、护栏与审批主流程 |
+| **插件** `Plugin` | 一个可以在运行时启用、停用的能力单元，有全局唯一的 id | 一个 APK |
+| **扩展点** `ExtensionPoint<T>` | 一种可以同时挂多个实现的插槽，读取方看到所有插件挂上去的东西 | 一类组件（Activity、Service……） |
+| **扩展** `Extension` | 插件挂在扩展点上的具体对象，同一个扩展点内名字唯一 | APK 声明的某个组件 |
+| **服务** | 同一时刻只有一个生效的单例，按类型查找，插件可以声明依赖它 | 按名字注册的系统服务 |
 
-为什么这样定：
+扩展点和服务的区别是最需要分清的：**可以有零到多个、并列生效的，用扩展点；必须有、且只能有一个的，用服务。** 只有服务参与依赖计算。
 
-1. **用户真正需要的是加能力。** 做 PPT、查 Jira、调公司内部系统，都是“加一个工具 + 告诉模型什么时候用”。替换 Agent 循环这类需求，只有拿项目做二次开发的开发者才有，而他们可以直接改代码。
-2. **扩展点都是“集合型”的，没有冲突问题。** 工具可以有一百个，钩子可以有十个。不存在“两个插件都想当 Agent 循环，到底用哪个”的问题，也就不需要依赖排序、提供者栈、级联重载这些复杂机制。
-3. **内核稳定，问题好排查。** 出了问题，循环、存储、模型调用这条主链路永远是同一套代码，不会因为用户装了什么插件而变样。
+内核定义的扩展点（`ExtensionPoints`）：
 
-内核在代码里依然是“接口 + 默认实现”。比如 `ISessionRepository` 是接口，`JsonlSessionRepository` 是实现。开发者可以改代码换实现，但这是改项目本身，不是插件能力。
+| 扩展点 | 扩展的类型 | 谁在读 |
+|---|---|---|
+| `MODEL_PROVIDER` | `ModelProvider`：一家模型服务商 | `ModelCatalog` |
+| `TOOL` | `Tool`：一个可供模型调用的工具 | 工具管线 `ToolInvoker` |
+| `TOOL_INTERCEPTOR` | `ToolInterceptor`：工具执行前的检查，可以放行、改写或拦截 | 工具管线 |
+| `PROMPT_SECTION` | `PromptSection`：系统提示词的一个段落 | `SystemPromptAssembler` |
+| `CONTENT_GUARD` | `ContentGuard`：检查用户输入和模型输出 | 回合执行 |
+| `INSPECTOR` | `Inspector`：给界面观测面板提供数据 | `GET /api/state` |
+| `AGENT` | `Agent`：怎么跑一个回合 | `TurnRunner` |
 
-## 2. 扩展点一览
+服务：内核提供 `Sessions`、`ModelCatalog`、`ToolInvoker`、`SystemPromptAssembler`、`Credentials`；插件提供 `SessionStore`（会话存在哪里，由 `jsonl-store` 提供）和 `ToolApprovals`（人工审批，由 `guardrails` 提供）。同一类型的服务可以有多个提供者，后提供的生效，撤销后回退到之前的。
 
-![扩展点](images/extension-points.svg)
-
-| 扩展点 | 插件怎么用 | 内核怎么用 | 多个插件同时使用时 |
-|---|---|---|---|
-| **工具** | `ctx.registerTool(tool)` | 每轮把所有工具的说明书发给模型；模型选中后执行 | 工具名必须唯一，重名的插件加载失败 |
-| **提示词段落** | `ctx.registerPromptSection(name, order, text)` | 组装系统提示词时按 `order` 排序拼进去 | 都保留，按 `order` 排 |
-| **钩子** | `ctx.registerHook(HookPoint, hook)` | 在固定时机调用，见第 4 节 | 都执行，按安装顺序 |
-| **事件订阅** | `ctx.subscribe(AgentEvent 类型, handler)` | 回合中的每个事件都会广播 | 都收到，互不影响 |
-| **技能** | 插件 jar 里附带 `skills/` 目录 | 和用户技能一起进入技能目录 | 优先级：项目级 > 用户级 > 插件 |
-
-模型不是扩展点。用户在设置页添加模型配置（OpenAI 兼容协议填 Base URL、模型名、Key），这属于**配置**，不需要插件。
-
-## 3. 插件 SDK（`liharness-plugin-api`）
-
-插件作者只依赖这一个模块，而且用 `provided` 作用域（运行时由宿主提供）。
+## 2. 插件只做一件事：`apply`
 
 ```java
-/** 插件入口。一个 jar 一个插件 */
 public interface Plugin {
+    String id();                                     // 全局唯一，也是 settings.yaml 中 plugins 下的配置键
+    default String description() { ... }            // 给界面看的一句话
+    default Set<Class<?>> requires() { return Set.of(); }   // 依赖的服务
+    void apply(PluginContext context) throws Exception;     // 启用时调用
+}
+```
 
-    /** 和清单里的 id 一致 */
-    String id();
+内核调用 `apply` 时交给插件一个 `PluginContext`，这是插件和内核之间唯一的通道：
 
-    /** 启用时调用：在这里注册工具、提示词、钩子……注册的东西在停用时自动撤销 */
-    void start(PluginContext ctx);
+| 方法 | 作用 |
+|---|---|
+| `register(point, extension)` | 往扩展点上挂一个扩展 |
+| `extensions(point)` | 读取某个扩展点的实时视图（包括别的插件挂的） |
+| `provide(type, service)` | 提供一个服务 |
+| `service(type)` | 取一个在 `requires()` 里声明过的服务 |
+| `on(eventType, listener)` | 订阅内核事件 |
+| `onDispose(cleanup)` | 登记停用时要做的清理，比如关闭线程、结束子进程 |
+| `config()` | 本插件的配置，即 `settings.yaml` 中 `plugins.<id>` 这一节，可以绑定到 record |
+| `dataDirectory()` | 本插件专属的数据目录 `<数据目录>/plugins/<id>/` |
 
-    /** 停用前调用：释放插件自己创建的资源（线程、连接等）。可以不实现 */
-    default void stop() {
+## 3. 停用时自动撤销：作用域
+
+每次 `register`、`provide`、`on`、`onDispose` 都会产生一张"撤销凭证"（`Registration`）。插件拿到的 `PluginContext` 是内核专门为它创建的，里面绑定着这个插件自己的**作用域**（`PluginScope`），凭证会被自动收进作用域。
+
+```mermaid
+flowchart TB
+    subgraph host["PluginHost"]
+        subgraph e1["openai 的档案"]
+            C1["专属 PluginContext"] --> S1["作用域：[删 GLM 服务商, 关闭 IdleWatch]"]
+        end
+        subgraph e2["mock 的档案"]
+            C2["专属 PluginContext"] --> S2["作用域：[删 Mock 服务商]"]
+        end
+    end
+    Reg["扩展点注册表（全局一个）<br/>MODEL_PROVIDER = [GLM, Mock]"]
+    C1 -- register --> Reg
+    C2 -- register --> Reg
+```
+
+停用插件时，内核关闭它的作用域，按注册的**逆序**撤销全部凭证（后注册的东西可能依赖先注册的）。所以：
+
+- 插件作者不需要写任何反注册的代码；
+- 停用一个插件只会撤销它自己注册的东西，不会影响别的插件；
+- `apply` 抛异常时，已经注册的部分全部回滚，插件状态变为 `FAILED`，其他插件不受影响。
+
+读是全局的，写是按插件隔离的：任何插件都能看到某个扩展点上的全部扩展，但只能通过自己的 context 注册，撤销也只能撤销自己的。插件只依赖 `liharness-api`，拿不到注册表本身，也拿不到别人的凭证。
+
+## 4. 依赖与生命周期
+
+插件在 `requires()` 里声明依赖的服务。内核保证：**依赖的服务全部可用时才调用 `apply`**；运行中依赖消失，插件被自动停用；依赖恢复，再自动启用。插件的安装顺序因此不重要。
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAITING: 安装
+    WAITING --> ACTIVE: 依赖都在，apply 成功
+    WAITING --> FAILED: apply 抛异常（已注册的全部回滚）
+    ACTIVE --> WAITING: 依赖的服务消失
+    ACTIVE --> DISABLED: 用户停用
+    FAILED --> WAITING: 用户重新启用
+    DISABLED --> WAITING: 用户启用
+```
+
+一个真实的例子：`shell` 插件提供执行命令的工具，它在 `requires()` 里声明 `ToolApprovals`。审批服务由 `guardrails` 插件提供。于是"能执行命令、却没有人审批"的情况不会出现：`guardrails` 没启动时 `shell` 不会启动，`guardrails` 被停用时 `shell` 先被停用。
+
+`PluginHost` 用一个"调和"循环实现这一点：每当服务出现或消失，就把依赖已不满足的插件停掉、把依赖已满足的插件启动，直到没有变化为止。用户停用的插件记在 `settings.yaml` 的 `disabledPlugins` 里，重启后依然停用。配置变化时，只有配置发生变化的插件会被重新应用（先撤销，再 `apply`）。
+
+## 5. 写一个插件
+
+以内置的 `time` 插件为例，它往 `TOOL` 扩展点上挂一个工具：
+
+```java
+public final class TimePlugin implements Plugin {
+
+    @Override
+    public String id() {
+        return "time";
+    }
+
+    @Override
+    public String description() {
+        return "让模型查询当前时间";
+    }
+
+    @Override
+    public void apply(PluginContext context) {
+        context.register(ExtensionPoints.TOOL, new CurrentTimeTool(Clock.systemDefaultZone()));
     }
 }
 ```
 
+工具实现 `Tool`：名字、给模型看的说明、参数的 JSON Schema、执行逻辑。出错时返回 `ToolResult.error(...)`，错误会作为工具结果交给模型，让它自己修正，而不是中断回合。
+
 ```java
-/** 插件和宿主之间唯一的窗口 */
-public interface PluginContext {
+final class CurrentTimeTool implements Tool {
 
-    String pluginId();
+    public String name() { return "get_time"; }
 
-    /** 注册一个工具。返回的 Registration 可以提前撤销；不撤销的话停用时自动撤销 */
-    Registration registerTool(Tool tool);
+    public String description() {
+        return "获取当前日期和时间。用户问到现在几点、今天几号、星期几、时间间隔时使用。";
+    }
 
-    Registration registerPromptSection(String name, int order, String text);
+    public String parameters() {
+        return """
+            {"type":"object","properties":{"timezone":{"type":"string","description":"IANA 时区名"}}}""";
+    }
 
-    Registration registerHook(HookPoint point, Hook hook);
-
-    <E extends AgentEvent> Registration subscribe(Class<E> type, Consumer<? super E> handler);
-
-    /** 插件配置：来自插件工作台的设置 */
-    Optional<String> config(String key);
-
-    /** 插件专属的数据目录 */
-    Path dataDir();
-
-    /** 登记一个停用时要关闭的资源 */
-    void onStop(AutoCloseable resource);
+    public ToolResult invoke(ToolArguments arguments, ToolContext context) {
+        ...
+        return ToolResult.ok("2026-12-03 21:00:00 星期四（Asia/Singapore）");
+    }
 }
 ```
 
-`Tool`、`ToolContext`、`ToolResult`、`ToolArgs`、`ToolException` 从第 06 章起就在 `plugin-api` 里（`com.pubbge.liharness.domain.spi.tool`），`core` 依赖 `plugin-api`。内置工具、MCP 工具（第 14 章）和插件工具用的是同一个接口。第 16 章只是在旁边加上 `Plugin`、`PluginContext`、钩子等类型。
+然后把插件加进 `BuiltinPlugins.all()`。`ToolContext` 里还能拿到当前会话、工作区、取消令牌，以及向界面报告进度（`progress`）、把子任务委派给另一个 Agent（`delegate`）。
 
-第一阶段里已经存在、第 16 章要“提升”为扩展点的接缝：
+更多场景（加一个模型服务商、加一个提示词段落、加一个观测面板、提供服务）见 [开发者指南第 13 节](developer-guide.md#13-扩展指南按场景)。
 
-| 第一阶段的代码 | 第 16 章变成 |
-|---|---|
-| `TurnTools.forTurn()` 每个回合组装工具 | 加上所有已启用插件注册的工具 |
-| `SystemPromptBuilder` + 段落顺序（100…900，中间留空） | `registerPromptSection` 插入段落 |
-| `ToolGate`（第 10 章的规则链） | `PRE_TOOL_USE` 钩子包装成一个 gate |
-| `ITurnEventListener.compose(...)` | `subscribe` 的事件分发 |
-| `SkillCatalog.load(userDir, workspace)` | 再加上插件 jar 里附带的技能目录 |
+## 6. 现在的限制
 
-## 4. 钩子
+- **只有内置插件。** 插件都在 `BuiltinPlugins` 里随应用发布。`Plugin` 要求无参构造器是为外部 jar 预留的，但独立类加载器、插件清单、版本检查、插件市场都还没有实现。
+- **扩展名没有命名空间。** 同一个扩展点里名字不能重复，先注册的生效，后注册的插件启动失败。支持第三方插件时，需要按"插件 id + 扩展名"做命名空间。
+- **插件都是可信的。** 插件和内核在同一个 JVM 里，能读到所有扩展点，也能用反射绕过访问限制。加载不可信的第三方插件之前，需要权限声明和隔离。
 
-钩子在 Agent 循环的固定位置被调用，能观察、能拦截工具调用，但不能改变循环本身。
-
-| 时机 `HookPoint` | 触发时 | 钩子能做什么 |
-|---|---|---|
-| `SESSION_START` | 新会话创建 | 观察（比如初始化插件自己的状态） |
-| `USER_PROMPT_SUBMIT` | 用户发出一句话，回合开始前 | 观察；补充一段只对本回合生效的上下文 |
-| `PRE_TOOL_USE` | 每次执行工具前 | 放行 / 拒绝（附原因）/ 要求人工审批 |
-| `POST_TOOL_USE` | 每次执行工具后 | 观察结果（审计、统计） |
-| `TURN_END` | 回合结束 | 观察（通知、记录） |
-
-多个 `PRE_TOOL_USE` 钩子的结果合并规则和内置护栏一样：**拒绝 > 要求审批 > 放行**。任何一个钩子拒绝，工具就不会执行，原因作为观察交给模型。
-
-钩子抛异常或超时（默认 5 秒），按“放行”处理并记录警告，不能让一个写坏的插件卡住所有回合。
-
-## 5. 插件宿主（`liharness-app` 的 `plugin` 包）
-
-### 生命周期
-
-![插件生命周期](images/plugin-lifecycle.svg)
-
-| 状态 | 含义 |
-|---|---|
-| 已停用 | 已安装（jar 在插件目录里），没有加载。**新安装的外部插件默认在这个状态** |
-| 已启用 | 已加载，`start()` 执行成功，注册的东西都生效 |
-| 失败 | `start()` 抛了异常，或者清单不合法、版本不兼容；界面上显示原因 |
-
-插件之间**没有依赖关系**，所以不需要依赖排序和级联：每个插件只和宿主打交道。
-
-### 自动撤销
-
-宿主给每个插件一个 `PluginContext`，它把插件注册的每一样东西都记进这个插件的账本。停用时，宿主先调用插件的 `stop()`，再按账本逆序撤销所有注册，最后关闭插件的类加载器。插件作者不需要写任何“反注册”代码。
-
-### 清单 `META-INF/liharness-plugin.properties`
-
-```properties
-id=acme-ppt
-name=PPT 生成
-version=1.2.0
-api-version=1.0
-description=根据大纲生成 PowerPoint 文件
-```
-
-`api-version` 和宿主的 `plugin-api` 版本比较：主版本相同、次版本不高于宿主才加载，否则拒绝并说明原因。
-
-### 类加载隔离
-
-每个外部插件一个类加载器，父加载器是 JDK 的平台类加载器，只有 `plugin-api` 的包交给宿主加载。插件看不到 `core`、`app`、Spring 和宿主的依赖，也不会和宿主的依赖版本冲突。
-
-> 类加载隔离不是安全沙箱：插件和应用拥有相同的权限。只安装信任的插件；不可信的能力用 MCP 服务器（独立进程）接入。
-
-### 工具命名
-
-插件注册的工具名原样暴露给模型，由插件作者保证有辨识度（比如 `ppt_create`）。重名时后加载的插件进入“失败”状态并显示原因，不会悄悄覆盖。
-
-## 6. 四种接入外部能力的方式
-
-| 方式 | 适合 | 进程 | 阶段 |
-|---|---|---|---|
-| 内置工具（改 core） | 项目本身的核心能力 | 同一进程 | 一 |
-| MCP 服务器（配置） | 复用现成的 MCP 生态；不可信或其他语言写的工具 | 独立进程 | 一 |
-| 技能（`SKILL.md`） | 教模型“怎么做好”某件事，不需要写代码 | — | 一 |
-| Java 插件 jar | 需要工具 + 提示词 + 钩子组合在一起的能力包 | 同一进程，独立类加载器 | 二 |
-
-## 7. 和其他产品的对比
-
-| | 加工具 / 技能 / MCP | 钩子 | 换模型 | 换 Agent 循环、会话存储 |
-|---|---|---|---|---|
-| Claude Code、Codex | 支持 | 支持 | 配置 | 不支持 |
-| 扩展点式 Java Harness | 支持 | 支持 | 配置 | 改代码 |
-| DeepSeek Harness | 支持 | 支持 | 插件 | 插件 |
-| **LiHarness** | **支持** | **支持** | **配置（模型列表）** | **改代码** |
-
-LiHarness 选的是左边三行的路线：能力可以无限扩展，内核保持固定。
+这些都在 [路线图](roadmap.md) 里。
