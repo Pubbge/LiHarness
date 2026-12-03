@@ -3,7 +3,7 @@ package com.pubbge.liharness.llm;
 import com.pubbge.liharness.kernel.ConfigurationException;
 import java.util.List;
 
-/** 汇总所有模型服务商，把 {@link ModelId} 解析成可调用的模型。 */
+/** 汇总所有已注册的模型服务商，把 {@link ModelId} 解析成可调用的模型。由内核提供。 */
 public interface ModelCatalog {
 
     List<ModelProvider> providers();

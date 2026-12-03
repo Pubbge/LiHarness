@@ -12,7 +12,9 @@ public record OpenAiSettings(String reasoningEffort, List<Provider> providers) {
     /** 预置的服务商，设置好环境变量就能用。 */
     public static final OpenAiSettings PRESET = new OpenAiSettings(null, List.of(
         new Provider("deepseek", "DeepSeek", "https://api.deepseek.com", null, true, "DEEPSEEK_API_KEY",
-            List.of("deepseek-chat", "deepseek-reasoner"))));
+            List.of("deepseek-chat", "deepseek-reasoner")),
+        new Provider("glm", "GLM", "https://open.bigmodel.cn/api/paas/v4", null, true, "GLM_API_KEY",
+            List.of("glm-4.6"))));
 
     public OpenAiSettings {
         providers = providers == null ? List.of() : List.copyOf(providers);

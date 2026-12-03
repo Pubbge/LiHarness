@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /** 一个兼容 OpenAI 接口的服务商。API Key 每次 {@link #open} 时从环境变量现取。 */
-public final class OpenAiCompatibleProvider implements ModelProvider {
+final class OpenAiCompatibleProvider implements ModelProvider {
 
     static final int CONTEXT_WINDOW = 128_000;
     static final int MAX_OUTPUT_TOKENS = 8_192;
@@ -19,12 +19,14 @@ public final class OpenAiCompatibleProvider implements ModelProvider {
     private final OpenAiSettings.Provider settings;
     private final Function<String, String> environment;
     private final HttpClient http;
-    private final IdleWatch idleWatch = new IdleWatch();
+    private final IdleWatch idleWatch;
 
-    public OpenAiCompatibleProvider(OpenAiSettings.Provider settings, Function<String, String> environment, HttpClient http) {
+    OpenAiCompatibleProvider(OpenAiSettings.Provider settings, Function<String, String> environment, HttpClient http,
+            IdleWatch idleWatch) {
         this.settings = settings;
         this.environment = environment;
         this.http = http;
+        this.idleWatch = idleWatch;
     }
 
     @Override

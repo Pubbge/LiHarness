@@ -1,13 +1,12 @@
 package com.pubbge.liharness.llm;
 
 import com.pubbge.liharness.kernel.ConfigurationException;
+import com.pubbge.liharness.kernel.Extension;
 import java.util.List;
 import java.util.Optional;
 
 /** 一个模型服务商。{@link #name()} 即 {@link ModelId#provider()}。 */
-public interface ModelProvider {
-
-    String name();
+public interface ModelProvider extends Extension {
 
     String displayName();
 

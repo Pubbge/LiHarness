@@ -17,6 +17,12 @@ class ApiExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
+    /** 引用的回合、插件不存在。 */
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<Map<String, String>> notFound(IllegalArgumentException e) {
+        return body(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
     /** 配置缺失或错误，例如模型没有 API Key。 */
     @ExceptionHandler(ConfigurationException.class)
     ResponseEntity<Map<String, String>> configuration(ConfigurationException e) {

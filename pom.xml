@@ -10,9 +10,10 @@
     <packaging>pom</packaging>
     <name>LiHarness</name>
 
-    <!-- 依赖方向：server → plugins → api。插件只能看到 api -->
+    <!-- 依赖方向：server → runtime + plugins → api。插件只能看到 api -->
     <modules>
         <module>backend/liharness-api</module>
+        <module>backend/liharness-runtime</module>
         <module>backend/liharness-plugins</module>
         <module>backend/liharness-server</module>
     </modules>
@@ -36,6 +37,11 @@
             <dependency>
                 <groupId>com.pubbge.liharness</groupId>
                 <artifactId>liharness-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.pubbge.liharness</groupId>
+                <artifactId>liharness-runtime</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

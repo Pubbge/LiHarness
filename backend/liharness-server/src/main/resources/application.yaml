@@ -19,9 +19,6 @@ liharness:
   data-dir: ${user.home}/.liharness
   token: ${LIHARNESS_TOKEN:}
   parent-pid: ${LIHARNESS_PARENT_PID:}
-  openai:
-    base-url: https://open.bigmodel.cn/api/paas/v4
-    models: [glm-4.6]
 
 ---
 # 开发模式：在 IDE 里直接运行，端口与令牌固定，数据与正式环境隔离

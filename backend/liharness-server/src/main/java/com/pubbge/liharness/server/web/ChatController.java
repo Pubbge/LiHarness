@@ -8,9 +8,9 @@ import com.pubbge.liharness.llm.ChatRequest;
 import com.pubbge.liharness.llm.ChatResponse;
 import com.pubbge.liharness.llm.FinishReason;
 import com.pubbge.liharness.llm.Message;
-import com.pubbge.liharness.llm.ModelCatalog;
 import com.pubbge.liharness.llm.ResolvedModel;
 import com.pubbge.liharness.llm.TokenUsage;
+import com.pubbge.liharness.runtime.Harness;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -37,12 +37,12 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RestController
 class ChatController {
 
-    private final ModelCatalog models;
+    private final Harness harness;
     private final ExecutorService executor;
     private final Map<String, CancellationToken> running = new ConcurrentHashMap<>();
 
-    ChatController(ModelCatalog models, ExecutorService turnExecutor) {
-        this.models = models;
+    ChatController(Harness harness, ExecutorService turnExecutor) {
+        this.harness = harness;
         this.executor = turnExecutor;
     }
 
@@ -52,7 +52,7 @@ class ChatController {
     @PostMapping("/api/chat")
     SseEmitter chat(@RequestBody Conversation request) {
         List<Message> messages = toMessages(request);
-        ResolvedModel model = models.resolve(models.defaultModel());
+        ResolvedModel model = harness.models().resolve(harness.models().defaultModel());
         String turnId = UUID.randomUUID().toString();
         CancellationToken cancel = new CancellationToken();
         running.put(turnId, cancel);

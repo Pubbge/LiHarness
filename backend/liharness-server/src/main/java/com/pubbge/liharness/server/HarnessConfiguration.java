@@ -1,5 +1,7 @@
 package com.pubbge.liharness.server;
 
+import com.pubbge.liharness.plugins.BuiltinPlugins;
+import com.pubbge.liharness.runtime.Harness;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -7,9 +9,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** 进程内共用的基础设施。 */
+/** 启动内核并安装内置插件。内核是普通 Java 对象，Spring 只负责创建它、在退出时关闭它。 */
 @Configuration(proxyBeanMethods = false)
-class ServerConfiguration {
+class HarnessConfiguration {
+
+    @Bean(destroyMethod = "close")
+    Harness harness() {
+        return Harness.builder()
+            .plugins(BuiltinPlugins.all())
+            .start();
+    }
 
     /** 父进程检查等定时任务共用的线程。 */
     @Bean(destroyMethod = "shutdownNow")

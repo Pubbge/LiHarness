@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** 只有一个模型 {@code mock/echo} 的服务商，永远可用。 */
-public final class MockModelProvider implements ModelProvider {
+final class MockModelProvider implements ModelProvider {
 
     static final ModelInfo ECHO = new ModelInfo("echo", "Mock 演示", 128_000, 8_192);
 
