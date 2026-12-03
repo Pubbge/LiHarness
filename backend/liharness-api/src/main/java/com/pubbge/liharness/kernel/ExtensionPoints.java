@@ -4,6 +4,7 @@ import com.pubbge.liharness.agent.Agent;
 import com.pubbge.liharness.guard.ContentGuard;
 import com.pubbge.liharness.llm.ModelProvider;
 import com.pubbge.liharness.observe.Inspector;
+import com.pubbge.liharness.prompt.PromptSection;
 import com.pubbge.liharness.tool.Tool;
 import com.pubbge.liharness.tool.ToolInterceptor;
 
@@ -20,6 +21,10 @@ public final class ExtensionPoints {
     /** 工具调用拦截器，按 {@link ToolInterceptor#order()} 从小到大串成链。 */
     public static final ExtensionPoint<ToolInterceptor> TOOL_INTERCEPTOR =
         ExtensionPoint.of("tool-interceptor", ToolInterceptor.class);
+
+    /** 系统提示词段落，按 {@link PromptSection#order()} 从小到大拼接。 */
+    public static final ExtensionPoint<PromptSection> PROMPT_SECTION =
+        ExtensionPoint.of("prompt-section", PromptSection.class);
 
     /** 输入与输出的确定性检查。 */
     public static final ExtensionPoint<ContentGuard> CONTENT_GUARD =

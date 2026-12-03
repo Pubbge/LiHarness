@@ -6,10 +6,13 @@ import com.pubbge.liharness.plugins.calculator.CalculatorPlugin;
 import com.pubbge.liharness.plugins.filesystem.FilesystemPlugin;
 import com.pubbge.liharness.plugins.guardrails.GuardrailsPlugin;
 import com.pubbge.liharness.plugins.jsonlstore.JsonlStorePlugin;
+import com.pubbge.liharness.plugins.memory.MemoryPlugin;
 import com.pubbge.liharness.plugins.mock.MockPlugin;
 import com.pubbge.liharness.plugins.openai.OpenAiPlugin;
+import com.pubbge.liharness.plugins.prompt.BasePromptPlugin;
 import com.pubbge.liharness.plugins.shell.ShellPlugin;
 import com.pubbge.liharness.plugins.time.TimePlugin;
+import com.pubbge.liharness.plugins.todo.TodoPlugin;
 import com.pubbge.liharness.plugins.weather.WeatherPlugin;
 import com.pubbge.liharness.plugins.web.WebPlugin;
 import java.util.List;
@@ -32,6 +35,9 @@ public final class BuiltinPlugins {
             new FilesystemPlugin(),
             new ShellPlugin(),
             new WebPlugin(),
+            new MemoryPlugin(),
+            new TodoPlugin(),
+            new BasePromptPlugin(),
             new AgentLoopPlugin());
     }
 }

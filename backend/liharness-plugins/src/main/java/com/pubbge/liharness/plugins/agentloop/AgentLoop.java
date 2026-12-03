@@ -13,6 +13,8 @@ import com.pubbge.liharness.llm.Message;
 import com.pubbge.liharness.llm.ModelCatalog;
 import com.pubbge.liharness.llm.ResolvedModel;
 import com.pubbge.liharness.llm.Tokens;
+import com.pubbge.liharness.prompt.PromptContext;
+import com.pubbge.liharness.prompt.SystemPromptAssembler;
 import com.pubbge.liharness.llm.ToolCall;
 import com.pubbge.liharness.llm.ToolSpec;
 import com.pubbge.liharness.session.ContextUsage;
@@ -43,12 +45,15 @@ final class AgentLoop implements Agent {
     private final int maxSteps;
     private final ModelCatalog models;
     private final ToolInvoker tools;
+    private final SystemPromptAssembler prompts;
     private final Extensions<ContentGuard> guards;
 
-    AgentLoop(int maxSteps, ModelCatalog models, ToolInvoker tools, Extensions<ContentGuard> guards) {
+    AgentLoop(int maxSteps, ModelCatalog models, ToolInvoker tools, SystemPromptAssembler prompts,
+            Extensions<ContentGuard> guards) {
         this.maxSteps = maxSteps;
         this.models = models;
         this.tools = tools;
+        this.prompts = prompts;
         this.guards = guards;
     }
 
@@ -68,7 +73,7 @@ final class AgentLoop implements Agent {
         ResolvedModel model = models.resolve(models.defaultModel());
         for (int step = 1; step <= maxSteps; step++) {
             run.cancel().throwIfCancelled();
-            String system = "";
+            String system = prompts.assemble(new PromptContext(name(), "", run.workspace(), session, run.input()));
             List<ToolSpec> specs = tools.specs(ToolFilter.ALL);
             List<Message> messages = session.messages();
             ChatRequest request = new ChatRequest(system, messages, specs, model.info().maxOutputTokens());

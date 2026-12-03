@@ -4,6 +4,7 @@ import com.pubbge.liharness.kernel.ExtensionPoints;
 import com.pubbge.liharness.kernel.Plugin;
 import com.pubbge.liharness.kernel.PluginContext;
 import com.pubbge.liharness.llm.ModelCatalog;
+import com.pubbge.liharness.prompt.SystemPromptAssembler;
 import com.pubbge.liharness.tool.ToolInvoker;
 import java.util.Set;
 
@@ -22,13 +23,14 @@ public final class AgentLoopPlugin implements Plugin {
 
     @Override
     public Set<Class<?>> requires() {
-        return Set.of(ModelCatalog.class, ToolInvoker.class);
+        return Set.of(ModelCatalog.class, ToolInvoker.class, SystemPromptAssembler.class);
     }
 
     @Override
     public void apply(PluginContext context) {
         AgentLoopSettings settings = context.config().bind(AgentLoopSettings.class);
         context.register(ExtensionPoints.AGENT, new AgentLoop(settings.maxSteps(), context.service(ModelCatalog.class),
-            context.service(ToolInvoker.class), context.extensions(ExtensionPoints.CONTENT_GUARD)));
+            context.service(ToolInvoker.class), context.service(SystemPromptAssembler.class),
+            context.extensions(ExtensionPoints.CONTENT_GUARD)));
     }
 }
