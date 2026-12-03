@@ -7,6 +7,7 @@ import com.pubbge.liharness.plugins.compaction.CompactionPlugin;
 import com.pubbge.liharness.plugins.filesystem.FilesystemPlugin;
 import com.pubbge.liharness.plugins.guardrails.GuardrailsPlugin;
 import com.pubbge.liharness.plugins.jsonlstore.JsonlStorePlugin;
+import com.pubbge.liharness.plugins.mcp.McpPlugin;
 import com.pubbge.liharness.plugins.memory.MemoryPlugin;
 import com.pubbge.liharness.plugins.mock.MockPlugin;
 import com.pubbge.liharness.plugins.openai.OpenAiPlugin;
@@ -42,6 +43,7 @@ public final class BuiltinPlugins {
             new TodoPlugin(),
             new SubagentPlugin(),
             new SkillsPlugin(),
+            new McpPlugin(),
             new CompactionPlugin(),
             new BasePromptPlugin(),
             new AgentLoopPlugin());
