@@ -2058,10 +2058,10 @@ class ApiExceptionHandler {
 
 ## 前端改动
 
-从这一章开始，前端换成**完整版**：把参考答案（`main` 分支）的 `desktop/src/` 整个取出来，覆盖现有的文件：
+从这一章开始，前端换成**完整版**：把参考答案（`dev-testing-1203` 分支）的 `desktop/src/` 整个取出来，覆盖现有的文件：
 
 ```bash
-git checkout main -- desktop/src
+git checkout dev-testing-1203 -- desktop/src
 ```
 
 之后的章节都不再改前端——后端每增加一项能力，界面上对应的部分就会"亮起来"。

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ModelsOverview } from "../api/models";
-import { plannedHint } from "../features";
-import { useSessions } from "../state/sessions";
+import { useCurrentSession } from "../state/sessions";
+import { latestContext, totalTokens } from "../state/trace";
 import { EffortPicker } from "./EffortPicker";
 import { Icon } from "./Icon";
 import { ModelPicker } from "./ModelPicker";
 
 /**
  * 底部输入框。上面是多行文本框（Enter 发送，Shift+Enter 换行）；
- * 下面一排：上下文统计、推理强度、模型选择、发送 / 停止。
+ * 下面一排：推理强度、模型选择、上下文用量、发送 / 停止。
  */
 export function Composer({
   busy,
@@ -29,9 +29,6 @@ export function Composer({
 }) {
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
-  const panels = useSessions((s) => s.panels);
-  const messages = panels.compaction?.messages ?? 0;
-  const tools = panels.tools?.filter((t) => t.enabled).length ?? 0;
 
   // 高度跟着内容变，最多 8 行左右
   useEffect(() => {
@@ -54,7 +51,7 @@ export function Composer({
         ref={ref}
         rows={1}
         value={text}
-        placeholder="给 LiHarness 发送消息（Enter 发送，Shift+Enter 换行）"
+        placeholder="给智能体发送消息（Enter 发送，Shift+Enter 换行）"
         autoFocus
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -66,15 +63,10 @@ export function Composer({
         }}
       />
       <div className="composer-bar">
-        <button type="button" className="icon-btn round" title={plannedHint("attachments")} disabled>
-          <Icon name="paperclip" size={16} />
-        </button>
-        <span className="composer-meta" title="当前会话发给模型的消息数，以及可用的工具数">
-          上下文 <b>{messages}</b> 条 · 工具 <b>{tools}</b> 个
-        </span>
         <div className="grow" />
         <EffortPicker overview={models} onChange={onModelsChange} />
         <ModelPicker overview={models} onSelect={onSelectModel} onOpenSettings={onOpenSettings} />
+        <ContextRing />
         {busy ? (
           <button type="button" className="send-btn stop" onClick={onStop} title="停止">
             <Icon name="stop" size={14} />
@@ -86,5 +78,27 @@ export function Composer({
         )}
       </div>
     </div>
+  );
+}
+
+/** 模型的上下文窗口。OpenAI 兼容接口没有标准的查询方式，后端对所有模型统一按 128K 估算 */
+const CONTEXT_WINDOW = 128_000;
+
+/** 上下文用量圆环：最近一次调用模型时，上下文占了窗口的多少（估算值） */
+function ContextRing() {
+  const { entries } = useCurrentSession();
+  const context = latestContext(entries);
+  const used = context ? totalTokens(context) : 0;
+  const ratio = Math.min(1, used / CONTEXT_WINDOW);
+  const percent = (ratio * 100).toFixed(1);
+  const r = 8;
+  const c = 2 * Math.PI * r;
+  return (
+    <span className="ctx-ring" data-tip={`${percent}% · ${used.toLocaleString()} / ${CONTEXT_WINDOW / 1000}K 上下文已使用`}>
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-label={`上下文已使用 ${percent}%`}>
+        <circle cx="11" cy="11" r={r} className="track" />
+        <circle cx="11" cy="11" r={r} className={`bar${ratio > 0.8 ? " high" : ""}`} strokeDasharray={`${c * ratio} ${c}`} transform="rotate(-90 11 11)" />
+      </svg>
+    </span>
   );
 }

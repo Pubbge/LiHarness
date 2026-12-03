@@ -512,7 +512,7 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 56px;
+  min-height: 64px;
   margin: 0 24px;
   border-bottom: 1px solid var(--border);
 }
@@ -1417,4 +1417,97 @@ code {
 .kv dd {
   margin: 0;
   word-break: break-all;
+}
+
+/* ---------- 顶栏：标题、模型、对话 / 轨迹切换 ---------- */
+.main-heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.main-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.seg {
+  display: inline-flex;
+  gap: 2px;
+}
+.seg button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--text-2);
+}
+.seg button:hover {
+  background: var(--hover);
+}
+.seg button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+.outline-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+}
+.outline-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.outline-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- 输入框里的上下文用量圆环 ---------- */
+.ctx-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+.ctx-ring .track {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2.5;
+}
+.ctx-ring .bar {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ctx-ring .bar.high {
+  stroke: var(--warn);
+}
+.ctx-ring:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: -8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  z-index: 20;
 }

@@ -27,7 +27,8 @@ import java.util.Map;
 public final class McpPlugin implements Plugin {
 
     public static final String ID = "mcp";
-    private static final Duration STARTUP_TIMEOUT = Duration.ofSeconds(20);
+    /** 启动并列出工具的上限。npx、uvx 首次运行要下载服务器的包，留得比较宽。 */
+    private static final Duration STARTUP_TIMEOUT = Duration.ofSeconds(60);
     private static final String DEMO_SCRIPT = "mock-mcp-server.py";
 
     @Override

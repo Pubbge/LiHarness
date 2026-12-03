@@ -135,7 +135,7 @@ triggers: 报告, 周报, 汇总, 总结
 把参考答案的 `backend/liharness-plugins/src/main/resources/com/pubbge/liharness/plugins/skills/` 目录（`report/SKILL.md` 和 `code-review/SKILL.md`）复制到相同位置：
 
 ```bash
-git checkout main -- backend/liharness-plugins/src/main/resources/com/pubbge/liharness/plugins/skills
+git checkout dev-testing-1203 -- backend/liharness-plugins/src/main/resources/com/pubbge/liharness/plugins/skills
 ```
 
 资源路径和 `SkillFiles` 类的包名一致，用 `SkillFiles.class.getResourceAsStream("report/SKILL.md")` 这种相对路径就能读到。

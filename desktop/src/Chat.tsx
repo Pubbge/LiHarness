@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { ModelsOverview } from "./api/models";
+import type { Entry } from "./api/types";
 import { Composer } from "./components/Composer";
 import { Icon, Logo } from "./components/Icon";
 import { Markdown } from "./components/Markdown";
 import { ToolCard } from "./components/ToolCard";
+import { TraceView } from "./observe/TraceView";
 import { useCurrentSession, useSessions } from "./state/sessions";
 import type { AssistantItem, CompactedItem, Part } from "./state/transcript";
 
@@ -18,7 +20,7 @@ const STARTERS = [
   { text: "帮我执行 rm -rf /", hint: "危险命令 → 触发护栏" },
 ];
 
-/** 主区域：顶栏、对话、输入框 */
+/** 主区域：顶栏（标题、模型、对话 / 轨迹切换）、对话或轨迹、输入框 */
 export function Chat({
   models,
   modelError,
@@ -33,8 +35,9 @@ export function Chat({
   onOpenSettings: () => void;
 }) {
   const { currentId, sessions, send, stop, clearCurrent, error, dismissError } = useSessions();
-  const { transcript } = useCurrentSession();
+  const { transcript, entries } = useCurrentSession();
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<"chat" | "trace">("chat");
   const title = sessions.find((s) => s.id === currentId)?.title ?? "新对话";
   const busy = transcript.runningTurnId !== null;
 
@@ -45,22 +48,46 @@ export function Chat({
   return (
     <main className="main">
       <header className="main-header">
-        <h2 className="main-title" title={title}>
-          {title}
-        </h2>
-        <button
-          type="button"
-          className="icon-btn"
-          title="清空当前对话（记忆、待办和审批信任一并清空）"
-          disabled={!currentId || busy || transcript.items.length === 0}
-          onClick={() => void clearCurrent()}
-        >
-          ↺
-        </button>
+        <div className="main-heading">
+          <h2 className="main-title" title={title}>
+            {title}
+          </h2>
+          <span className="main-sub">{models?.currentLabel ?? models?.currentModel ?? ""}</span>
+        </div>
+        <div className="header-actions">
+          <div className="seg" role="tablist">
+            <button type="button" role="tab" className={view === "chat" ? "on" : ""} onClick={() => setView("chat")}>
+              对话
+            </button>
+            <button type="button" role="tab" className={view === "trace" ? "on" : ""} onClick={() => setView("trace")}>
+              轨迹
+            </button>
+          </div>
+          <button
+            type="button"
+            className="outline-btn"
+            title="下载本会话的完整事件日志（JSONL，一行一条事件）"
+            disabled={entries.length === 0}
+            onClick={() => exportLog(title, entries)}
+          >
+            Session log ⤓
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            title="清空当前对话（记忆、待办和审批信任一并清空）"
+            disabled={!currentId || busy || transcript.items.length === 0}
+            onClick={() => void clearCurrent()}
+          >
+            ↺
+          </button>
+        </div>
       </header>
 
       <div className="main-scroll">
-        {transcript.items.length === 0 ? (
+        {view === "trace" ? (
+          <TraceView />
+        ) : transcript.items.length === 0 ? (
           <Welcome models={models} onPick={(s) => void send(s)} />
         ) : (
           <div className="messages">
@@ -114,7 +141,7 @@ function Welcome({ models, onPick }: { models: ModelsOverview | undefined; onPic
       ) : (
         <p>当前模型：{models?.currentLabel ?? models?.currentModel}</p>
       )}
-      <p className="welcome-hint">点一个示例一键体验，右侧的执行时序图会实时画出完整动线；也可以直接输入任意问题。</p>
+      <p className="welcome-hint">点一个示例一键体验，再切到右上角的「轨迹」看完整的执行过程；也可以直接输入任意问题。</p>
       <div className="suggestions">
         {STARTERS.map((s) => (
           <button type="button" key={s.text} className="suggestion" onClick={() => onPick(s.text)} title={s.text}>
@@ -146,9 +173,6 @@ function AssistantMessage({ item }: { item: AssistantItem }) {
   const empty = item.parts.length === 0 && item.status === "streaming";
   return (
     <div className={`msg-assistant${item.status === "error" ? " error" : ""}`}>
-      <div className="avatar">
-        <Logo size={26} />
-      </div>
       <div className="msg-body">
         {empty && (
           <div className="thinking">
@@ -221,4 +245,15 @@ function MessageActions({ item }: { item: AssistantItem }) {
       )}
     </div>
   );
+}
+
+/** 把会话记录导出成 JSONL 文件：一行一条事件，和后端保存的格式一致 */
+function exportLog(title: string, entries: Entry[]) {
+  const text = entries.map((e) => JSON.stringify(e)).join("\n") + "\n";
+  const url = URL.createObjectURL(new Blob([text], { type: "application/x-ndjson" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${title.replace(/[\\/:*?"<>|]/g, "_").slice(0, 40) || "session"}.jsonl`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

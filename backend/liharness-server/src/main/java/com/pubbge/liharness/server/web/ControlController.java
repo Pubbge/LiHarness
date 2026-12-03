@@ -15,6 +15,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +32,9 @@ import org.springframework.web.bind.annotation.RestController;
 class ControlController {
 
     private static final System.Logger LOG = System.getLogger(ControlController.class.getName());
+
+    /** MCP 服务器配置中引用凭据的占位符，例如 {@code ${credential:mcp.github.GITHUB_TOKEN}} */
+    private static final Pattern CREDENTIAL = Pattern.compile("\\$\\{credential:([^}]+)}");
 
     private final Harness harness;
     private final PluginConfigEditor editor;
@@ -102,7 +107,12 @@ class ControlController {
             ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
-    /** 添加或替换一台 MCP 服务器，随后插件重新连接全部服务器。 */
+    /**
+     * 添加或替换一台 MCP 服务器，随后插件重新连接全部服务器。
+     *
+     * <p>有 args 时 command 是程序本身，参数逐个传入、不经过 shell，路径里有空格也没关系；没有 args 时按空白拆分 command。
+     * 参数开头的 {@code ~} 展开为用户主目录。环境变量的值保存到凭据文件，配置里只写 {@code ${credential:...}} 占位符。
+     */
     @PutMapping("/api/mcp/servers/{id}")
     ResponseEntity<Void> saveMcpServer(@PathVariable String id, @RequestBody McpServer request) {
         if (!id.matches("[A-Za-z0-9_-]+")) {
@@ -111,26 +121,71 @@ class ControlController {
         if (request.command() == null || request.command().isBlank()) {
             throw new BadRequestException("请填写启动命令");
         }
+        List<String> args = request.args() == null ? List.of() : request.args().stream().map(ControlController::expandHome).toList();
+        Map<String, String> env = new LinkedHashMap<>();
+        if (request.env() != null) {
+            for (Map.Entry<String, String> variable : request.env().entrySet()) {
+                String name = variable.getKey();
+                if (name == null || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) {
+                    throw new BadRequestException("环境变量名只能包含字母、数字和下划线：" + name);
+                }
+                if (variable.getValue() == null || variable.getValue().isBlank()) {
+                    continue;
+                }
+                String key = "mcp." + id + "." + name;
+                harness.credentials().save(key, variable.getValue().strip());
+                env.put(name, "${credential:" + key + "}");
+            }
+        }
         editor.update(McpPlugin.ID, config -> {
             List<Map<String, Object>> servers = servers(config);
             servers.removeIf(s -> id.equals(s.get("id")));
             Map<String, Object> server = new LinkedHashMap<>();
             server.put("id", id);
-            server.put("command", request.command().strip());
+            server.put("command", expandHome(request.command().strip()));
+            if (!args.isEmpty()) {
+                server.put("args", args);
+            }
+            if (!env.isEmpty()) {
+                server.put("env", env);
+            }
             servers.add(server);
             config.put("servers", servers);
         });
         return ResponseEntity.noContent().build();
     }
 
+    /** 删除一台 MCP 服务器，连同它保存在凭据文件里的环境变量。 */
     @DeleteMapping("/api/mcp/servers/{id}")
     ResponseEntity<Void> deleteMcpServer(@PathVariable String id) {
         editor.update(McpPlugin.ID, config -> {
             List<Map<String, Object>> servers = servers(config);
-            servers.removeIf(s -> id.equals(s.get("id")));
+            servers.removeIf(s -> {
+                if (!id.equals(s.get("id"))) {
+                    return false;
+                }
+                if (s.get("env") instanceof Map<?, ?> env) {
+                    for (Object value : env.values()) {
+                        Matcher matcher = CREDENTIAL.matcher(String.valueOf(value));
+                        if (matcher.matches()) {
+                            harness.credentials().remove(matcher.group(1));
+                        }
+                    }
+                }
+                return true;
+            });
             config.put("servers", servers);
         });
         return ResponseEntity.noContent().build();
+    }
+
+    /** 把开头的 {@code ~} 展开为用户主目录：服务器不经过 shell 启动，没有人替它展开。 */
+    private static String expandHome(String value) {
+        String home = System.getProperty("user.home");
+        if (value.equals("~")) {
+            return home;
+        }
+        return value.startsWith("~/") ? home + value.substring(1) : value;
     }
 
     @SuppressWarnings("unchecked")
@@ -162,6 +217,11 @@ class ControlController {
     record Decision(boolean approved, boolean trustSession) {
     }
 
-    record McpServer(String command) {
+    /**
+     * @param command 启动命令；args 为空时按空白拆分
+     * @param args    参数，可以为空
+     * @param env     环境变量，值会保存到凭据文件，可以为空
+     */
+    record McpServer(String command, List<String> args, Map<String, String> env) {
     }
 }

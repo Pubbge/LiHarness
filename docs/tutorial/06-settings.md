@@ -1704,10 +1704,10 @@ class ModelController {
 
 ## 前端改动
 
-本章前端改动较多，以下文件**直接从参考答案复制**（`main` 分支上的同名文件），最终版里它们不会再变。在仓库根目录执行：
+本章前端改动较多，以下文件**直接从参考答案复制**（`dev-testing-1203` 分支上的同名文件），最终版里它们不会再变。在仓库根目录执行：
 
 ```bash
-git checkout main -- desktop/src/api/models.ts desktop/src/api/modelForm.ts desktop/src/api/modelForm.test.ts \
+git checkout dev-testing-1203 -- desktop/src/api/models.ts desktop/src/api/modelForm.ts desktop/src/api/modelForm.test.ts \
   desktop/src/components/ModelPicker.tsx desktop/src/components/EffortPicker.tsx desktop/src/components/usePopover.ts \
   desktop/src/components/ComingSoon.tsx desktop/src/features.ts desktop/src/settings
 ```

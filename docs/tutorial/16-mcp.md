@@ -504,7 +504,7 @@ public final class McpPlugin implements Plugin {
 把参考答案里的演示服务器脚本取出来：
 
 ```bash
-git checkout main -- backend/liharness-plugins/src/main/resources/com/pubbge/liharness/plugins/mcp/mock-mcp-server.py
+git checkout dev-testing-1203 -- backend/liharness-plugins/src/main/resources/com/pubbge/liharness/plugins/mcp/mock-mcp-server.py
 ```
 
 可以读一读：不到 100 行的 Python，就是一个完整的 MCP 服务器。

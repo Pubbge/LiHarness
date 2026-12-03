@@ -1,29 +1,26 @@
 import { useState } from "react";
 import type { ModelsOverview } from "../api/models";
 import type { BackendStatus } from "../api/types";
-import { ComingSoon } from "../components/ComingSoon";
 import { Icon, Logo, type IconName } from "../components/Icon";
-import type { PlannedFeature } from "../features";
 import { useTheme, type ThemeMode } from "../state/theme";
 import { ModelSettings } from "./ModelSettings";
+import { McpSettings, PluginSettings, SkillsSettings, ToolsSettings } from "./Sections";
 
-/** 设置页的栏目。planned 表示还没实现，内容区显示“第几章实现” */
-type Section = { id: string; label: string; desc: string; icon: IconName; planned?: PlannedFeature };
+/** 设置页的栏目 */
+type Section = { id: string; label: string; desc: string; icon: IconName };
 
 const SECTIONS: Section[] = [
   { id: "models", label: "模型", desc: "服务商、API Key 与默认模型", icon: "cpu" },
-  { id: "permissions", label: "权限", desc: "工具审批边界", icon: "shield", planned: "permissions" },
-  { id: "skills", label: "技能", desc: "SKILL.md 技能包", icon: "book", planned: "skills" },
-  { id: "mcp", label: "MCP 服务器", desc: "外部工具服务器", icon: "plug", planned: "mcp" },
-  { id: "plugins", label: "插件", desc: "安装、启停与参数配置", icon: "puzzle", planned: "plugins" },
+  { id: "mcp", label: "MCP 服务器", desc: "接入外部工具服务器", icon: "plug" },
+  { id: "tools", label: "工具与权限", desc: "护栏规则与工具开关", icon: "shield" },
+  { id: "skills", label: "技能", desc: "SKILL.md 技能说明书", icon: "book" },
+  { id: "plugins", label: "插件", desc: "查看与启停插件", icon: "puzzle" },
   { id: "appearance", label: "外观", desc: "浅色 / 深色主题", icon: "palette" },
-  { id: "diagnostics", label: "诊断", desc: "日志与运行环境", icon: "activity", planned: "diagnostics" },
   { id: "about", label: "关于", desc: "版本与后端信息", icon: "info" },
 ];
 
 /**
  * 设置页：占满整个窗口，左边栏目、右边内容，左下角“返回应用”。
- * 现在能用的是“模型”“外观”“关于”，其它栏目先占位，做到对应章节再填内容。
  */
 export function SettingsPage({
   models,
@@ -53,10 +50,7 @@ export function SettingsPage({
           <button key={s.id} type="button" className={`settings-nav-item${s.id === active ? " on" : ""}`} onClick={() => setActive(s.id)}>
             <Icon name={s.icon} size={16} />
             <span>
-              <strong>
-                {s.label}
-                {s.planned && <i className="soon">待实现</i>}
-              </strong>
+              <strong>{s.label}</strong>
               <small>{s.desc}</small>
             </span>
           </button>
@@ -78,10 +72,16 @@ export function SettingsPage({
           </button>
         </header>
         <div className="settings-content">
-          {section.planned ? (
-            <ComingSoon feature={section.planned} />
-          ) : section.id === "models" ? (
+          {section.id === "models" ? (
             models ? <ModelSettings overview={models} onChange={onModelsChange} /> : <p className="muted">正在读取模型配置…</p>
+          ) : section.id === "mcp" ? (
+            <McpSettings />
+          ) : section.id === "tools" ? (
+            <ToolsSettings />
+          ) : section.id === "skills" ? (
+            <SkillsSettings />
+          ) : section.id === "plugins" ? (
+            <PluginSettings />
           ) : section.id === "appearance" ? (
             <Appearance />
           ) : (
@@ -121,7 +121,7 @@ function Appearance() {
 /** 关于：版本和后端进程信息。令牌不显示 */
 function About({ status }: { status: BackendStatus }) {
   const rows: [string, string][] = [
-    ["版本", "0.1.0（开发中）"],
+    ["版本", "0.1.0"],
     ["后端状态", { starting: "启动中", ready: "已连接", failed: "启动失败", stopped: "已停止" }[status.state]],
   ];
   if (status.state === "ready") {

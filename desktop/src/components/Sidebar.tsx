@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { BackendStatus, SessionView } from "../api/types";
-import { plannedHint } from "../features";
 import { groupByDay, useSessions } from "../state/sessions";
 import { Icon, Logo } from "./Icon";
 import { usePopover } from "./usePopover";
@@ -58,15 +57,12 @@ export function Sidebar({
       </div>
 
       <button type="button" className="new-chat" onClick={() => select(null)}>
-        <Icon name="plus" size={16} /> 新对话
+        <Icon name="plus" size={16} /> 新会话
       </button>
 
       <div className="sidebar-tools">
         <button type="button" className={`icon-btn sm${searching ? " on" : ""}`} title="搜索会话" onClick={() => setSearching((v) => !v)}>
           <Icon name="search" size={15} />
-        </button>
-        <button type="button" className="icon-btn sm" title={plannedHint("workspace")} disabled>
-          <Icon name="folder" size={15} />
         </button>
         {confirming ? (
           <span className="confirm">

@@ -35,10 +35,10 @@ flowchart TB
 
 ## 跟着写
 
-把参考答案（`main` 分支）的两个测试目录取出来：
+把参考答案（`dev-testing-1203` 分支）的两个测试目录取出来：
 
 ```bash
-git checkout main -- backend/liharness-runtime/src/test backend/liharness-plugins/src/test
+git checkout dev-testing-1203 -- backend/liharness-runtime/src/test backend/liharness-plugins/src/test
 ```
 
 `backend/liharness-plugins/pom.xml` 加上对 runtime 的**测试范围**依赖（端到端测试需要真实的内核来装载插件，但生产代码依然只依赖 api）：
@@ -121,10 +121,10 @@ cd desktop && npm test
 
 ## 对照参考答案
 
-参考答案就是 `main` 分支。在你自己的分支上，于仓库根目录执行：
+参考答案就是 `dev-testing-1203` 分支。在你自己的分支上，于仓库根目录执行：
 
 ```bash
-git diff main --stat -- backend desktop/src pom.xml
+git diff dev-testing-1203 --stat -- backend desktop/src pom.xml
 ```
 
 应该没有输出（不考虑空白和你自己的写法差异）。如果有不同，要么是你的写法和参考答案不一样（只要测试通过就没问题），要么是漏了什么，可以回到对应的章节查看。

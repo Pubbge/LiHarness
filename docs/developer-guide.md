@@ -34,7 +34,7 @@ LiHarness 是一个桌面 AI Agent 运行框架：**Tauri 窗口负责界面和�
 ```mermaid
 flowchart LR
     subgraph Desktop["desktop（Tauri 2）"]
-        UI["React 19 前端<br/>对话 / 观测面板 / 设置"]
+        UI["React 19 前端<br/>对话 / 轨迹 / 设置"]
         Shell["Rust 进程管家<br/>backend.rs"]
     end
     subgraph Backend["Java 后端进程"]
