@@ -12,7 +12,7 @@ Java 插件内核 · Tauri 2 原生外壳 · React 本地控制台
 [![Tauri](https://img.shields.io/badge/desktop-Tauri%202-24c8db?logo=tauri)](https://v2.tauri.app/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[这是什么](#这是什么) · [功能](#功能) · [快速开始](#快速开始) · [架构](#架构) · [从零实现教程](docs/tutorial/README.md) · [文档](docs/README.md)
+[这是什么](#这是什么) · [功能](#功能) · [快速开始](#快速开始) · [完整启动教程](#完整启动教程) · [架构](#架构) · [从零实现教程](docs/tutorial/README.md) · [文档](docs/README.md)
 
 </div>
 
@@ -49,35 +49,195 @@ LiHarness 的核心设计是**一切皆插件**：
 
 ## 快速开始
 
-需要 JDK 17、Node.js 20+、Rust stable，以及 [Tauri 2 的系统依赖](https://v2.tauri.app/start/prerequisites/)。
+已经装好 JDK 17、Node.js 20+、Rust 和 Tauri 系统依赖的话，三步就能跑起来：
 
 ```bash
-# 1. 构建后端（桌面外壳会从 backend/liharness-server/target/ 启动这个 jar）
-./mvnw -q package -DskipTests
+git clone https://github.com/Pubbge/LiHarness.git && cd LiHarness
+./mvnw -q package -DskipTests            # 构建后端
+cd desktop && npm install && npm run tauri dev   # 启动桌面应用，它会自动拉起后端
+```
 
-# 2. 启动桌面应用，它会自动拉起后端
+第一次从零开始，请按下面的完整教程来。
+
+## 完整启动教程
+
+LiHarness 由两部分组成：**Java 后端**（智能体内核）和 **Tauri 桌面应用**（Rust 外壳 + React 界面）。桌面应用启动时会自动拉起后端，所以平时只需要启动桌面应用；但它启动的是已经打包好的后端 jar，因此要先构建后端。
+
+### 1. 准备环境
+
+| 工具 | 版本 | 用途 |
+|---|---|---|
+| JDK | 17 | 编译和运行后端（Maven 不用装，仓库自带 `./mvnw`） |
+| Node.js | 20 或更新 | 前端构建、Tauri 命令行；MCP 服务器常用的 `npx` 也来自它 |
+| Rust | stable | 编译 Tauri 外壳 |
+| Tauri 系统依赖 | — | 各平台的 WebView 和编译工具链 |
+
+**macOS**（以 Homebrew 为例）：
+
+```bash
+xcode-select --install                    # Xcode 命令行工具（Tauri 编译需要）
+brew install --cask temurin@17            # JDK 17
+brew install node                         # Node.js
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # Rust
+```
+
+**Windows**（PowerShell，以 winget 为例）：
+
+```powershell
+winget install EclipseAdoptium.Temurin.17.JDK
+winget install OpenJS.NodeJS.LTS
+winget install Rustlang.Rustup
+```
+
+另外还要安装 Microsoft C++ 生成工具（勾选"使用 C++ 的桌面开发"）。WebView2 在 Windows 10/11 上通常已经自带。
+
+**Linux**（Debian / Ubuntu）：
+
+```bash
+sudo apt update
+sudo apt install openjdk-17-jdk build-essential curl wget file \
+  libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+# Node.js 建议用 nvm 或 fnm 安装 20 以上的版本
+```
+
+其他发行版的 Tauri 依赖见 [Tauri 前置条件](https://v2.tauri.app/start/prerequisites/)。
+
+装完后**重新打开终端**，确认版本：
+
+```bash
+java -version      # 17.x
+node --version     # v20 或更新
+rustc --version    # 有输出即可
+```
+
+`java -version` 不是 17 的话，说明装了多个 JDK，把 `JAVA_HOME` 指向 JDK 17（macOS 上可以用 `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`）。
+
+### 2. 获取代码
+
+```bash
+git clone https://github.com/Pubbge/LiHarness.git
+cd LiHarness
+```
+
+### 3. 构建后端
+
+在仓库根目录执行（Windows 上把 `./mvnw` 换成 `mvnw.cmd`）：
+
+```bash
+./mvnw -q package -DskipTests
+```
+
+第一次会下载 Maven 和依赖，需要几分钟。完成后会生成 `backend/liharness-server/target/liharness-server.jar`，桌面应用就是启动它。
+
+### 4. 启动桌面应用
+
+```bash
 cd desktop
-npm install
+npm install          # 只有第一次和依赖变化时需要
 npm run tauri dev
 ```
 
-打开后不需要任何配置就能对话：默认是不联网的 Mock 模型。在"设置 → 模型"里给某个服务商填上 API Key、点"测试连接"，再在输入框旁边的模型选择器里选它，就换成了真实模型。
+第一次会编译 Rust，需要几分钟。之后会依次发生：
 
-只想调试后端时，可以单独启动（dev 模式：端口 8765，令牌 `dev-token`，数据目录 `~/.liharness-dev`）：
+1. Vite 在 `http://localhost:1420` 启动前端开发服务器；
+2. 窗口打开，显示"正在启动后端…"；
+3. Rust 外壳生成随机端口和令牌，执行 `java -jar liharness-server.jar` 拉起后端，等它的健康检查通过（最多 60 秒）；
+4. 进入聊天界面。
+
+关掉窗口时，后端会跟着退出，不会留下 Java 进程。
+
+> **请从终端启动应用。** 这样后端能继承终端的 `PATH`，找到 `npx`、`uvx`、`python3` 等命令，接入 MCP 服务器时要用到。
+
+### 5. 配置模型
+
+不做任何配置也能对话：默认是**不联网的 Mock 模型**，用来体验完整流程。换成真实模型：
+
+1. 点左下角的**设置 → 模型**；
+2. 编辑预置的服务商（如 DeepSeek、GLM）填上 API Key 并保存，或者点"添加模型提供商"，填写任意 OpenAI 兼容服务的地址、Key 和模型名；
+3. 回到对话，在输入框旁边的模型选择器里选这个服务商的模型；
+4. 在模型选择器的菜单里点"测试当前模型的连接"，确认能通。
+
+Key 保存在数据目录的 `.credentials.yaml` 里（权限 600），不会写进 `settings.yaml`。也可以不在界面里填，而是在启动前设置环境变量，比如 `export DEEPSEEK_API_KEY=sk-...`。
+
+### 6. 试一试
+
+- 点欢迎页上的示例问题，比如"帮我算一下 (12+8)*3"、"北京天气怎么样？"，会看到工具卡片；
+- 点右上角的**轨迹**，查看这次回答的统计数字、执行时间线和每一步的明细；
+- 试试"帮我执行 rm -rf /"，会被护栏拦截；执行只读白名单以外的命令时，会弹出审批卡片等你批准。
+
+### 7. 接入 MCP 服务器（可选）
+
+**设置 → MCP 服务器**，点一个常用服务器的卡片，填好参数后点"连接"：
+
+| 服务器 | 需要 |
+|---|---|
+| 演示服务器 | `python3` |
+| 文件系统、知识图谱记忆、顺序思考、MCP 测试服务器 | Node.js（`npx`） |
+| 网页抓取、Git | [uv](https://docs.astral.sh/uv/)（`uvx`） |
+
+首次连接需要下载服务器的包，可能要几十秒。连上以后，卡片上会列出它提供的工具（名字以 `mcp__` 开头），对话里就能直接用了。也可以选"自定义"，填写任意 stdio MCP 服务器的启动命令和环境变量。
+
+### 8. 只启动后端（调试用）
+
+调试后端时，可以不开桌面应用，用 `dev` 模式单独运行：端口固定为 8765，令牌固定为 `dev-token`，数据放在 `~/.liharness-dev`，和桌面应用的数据互不影响。
 
 ```bash
 java -jar backend/liharness-server/target/liharness-server.jar --spring.profiles.active=dev
-curl -H "Authorization: Bearer dev-token" http://127.0.0.1:8765/api/health
+
+# 另开一个终端
+curl -H "Authorization: Bearer dev-token" http://127.0.0.1:8765/api/health   # {"status":"UP"}
+curl http://127.0.0.1:8765/api/health                                         # 没带令牌：被拒绝
 ```
 
-运行测试：
+在 IntelliJ IDEA 里调试：打开根目录的 `pom.xml` 导入工程，运行 `com.pubbge.liharness.server.LiHarnessServer`，在 Program arguments 里填 `--spring.profiles.active=dev`。
+
+### 9. 改了代码之后
+
+| 改了什么 | 怎么生效 |
+|---|---|
+| 前端（`desktop/src`） | 保存后自动热更新 |
+| 后端（`backend`） | 重新执行 `./mvnw -q package -DskipTests`，再重启 `npm run tauri dev` |
+| Rust 外壳（`desktop/src-tauri`） | `npm run tauri dev` 会自动重新编译并重启 |
+
+### 10. 运行测试
 
 ```bash
-./mvnw test              # 后端
+./mvnw test              # 后端：内核单元测试 + 用全部内置插件跑的端到端场景测试
 cd desktop && npm test   # 前端
 ```
 
-更多细节见 [快速熟悉手册](docs/quickstart.md) 和 [开发者指南](docs/developer-guide.md)。
+端到端测试里有一项会启动 MCP 演示服务器，需要本机有 `python3`。
+
+### 11. 数据放在哪里
+
+| 启动方式 | 数据目录 |
+|---|---|
+| 桌面应用 | macOS：`~/Library/Application Support/com.pubbge.liharness`<br/>Windows：`%APPDATA%\com.pubbge.liharness`<br/>Linux：`~/.local/share/com.pubbge.liharness` |
+| `--spring.profiles.active=dev` | `~/.liharness-dev` |
+
+目录里的内容：
+
+```
+settings.yaml          默认模型、停用的插件、每个插件的配置
+.credentials.yaml      API Key 等密钥
+plugins/<插件 id>/     各插件的数据：会话文件、技能、角色文件……
+logs/backend.log       后端日志（桌面应用启动时）
+runtime/backend.json   后端进程的运行记录（不含令牌）
+```
+
+### 12. 常见问题
+
+| 现象 | 原因与解决 |
+|---|---|
+| 窗口一直显示"正在启动后端…"，最后提示失败 | 先看数据目录下的 `logs/backend.log`。最常见的是没有先构建后端 jar，或者 `java` 不是 17。可以用环境变量 `LIHARNESS_JAVA` 指定 java 的完整路径，`LIHARNESS_JAR` 指定 jar 的位置 |
+| `./mvnw: Permission denied` | 执行 `chmod +x mvnw` |
+| `npm run tauri dev` 报 1420 端口被占用 | 有别的 Vite 进程在跑，关掉它再试 |
+| 改了后端代码没有生效 | 桌面应用启动的是打包好的 jar，要重新构建后端并重启应用 |
+| MCP 服务器提示找不到命令 | 没装 Node.js 或 uv，或者应用不是从终端启动的，后端的 `PATH` 里找不到 `npx` / `uvx` |
+| 测试模型连接失败 | 检查地址（填到 `/v1` 这一级即可，`/chat/completions` 会自动补上）、Key 和模型名；公司网络下可能需要代理 |
+| macOS 编译 Rust 报找不到 `cc` / `xcrun` | 没装 Xcode 命令行工具，执行 `xcode-select --install` |
+| Windows 编译 Rust 报 `link.exe not found` | 没装 C++ 生成工具 |
 
 ## 架构
 
@@ -129,7 +289,7 @@ docs/
 
 | 文档 | 内容 |
 |---|---|
-| [快速熟悉手册](docs/quickstart.md) | 30 分钟建立整体印象：心智模型、一个回合的生命周期、文件地图 |
+| [快速熟悉手册](docs/quickstart.md) | 30 分钟建立对代码的整体印象：心智模型、一个回合的生命周期、文件地图 |
 | [开发者指南](docs/developer-guide.md) | 每个部分的详细说明，以及"我要加一个能力该改哪里" |
 | [架构总览](docs/architecture.md) | 进程、模块、内核、会话与回合 |
 | [插件架构](docs/plugin-architecture.md) | 插件、扩展点、服务、作用域、生命周期，以及怎么写一个插件 |
