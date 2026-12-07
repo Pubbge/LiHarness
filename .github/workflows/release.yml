@@ -1,0 +1,83 @@
+# 打包 Windows 和 macOS 的免安装版，产物自带精简 JRE，对方电脑不需要安装 Java。
+#
+# - 手动运行（Actions 页面 → Release → Run workflow）：只上传构建产物（Artifacts），不发版；
+# - 推送 v 开头的 tag（如 v0.1.0）：构建完成后创建 GitHub Release 并附上全部文件。
+#
+# jlink 生成的 JRE 只能在同一系统、同一 CPU 架构上运行，所以每个平台在对应的机器上各打一份。
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+          - name: macos-arm64
+            os: macos-15
+          - name: macos-x64
+            os: macos-15-intel
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: 安装前端依赖
+        working-directory: desktop
+        run: npm ci
+
+      # 仓库里没有提交 Maven wrapper，prepare-bundle.mjs 会改用 runner 自带的 mvn
+      - name: 打包
+        working-directory: desktop
+        run: npm run package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiHarness-${{ matrix.name }}
+          path: |
+            dist/*.zip
+            dist/*.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

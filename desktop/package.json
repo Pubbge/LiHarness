@@ -8,7 +8,10 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepare:bundle": "node scripts/prepare-bundle.mjs",
+    "package": "node scripts/package.mjs",
+    "package:installer": "node scripts/package.mjs --installer"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

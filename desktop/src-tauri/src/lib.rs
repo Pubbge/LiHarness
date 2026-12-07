@@ -46,16 +46,21 @@ pub fn run() {
             // 把 Backend 交给 Tauri 保管（全局单例），之后在任何地方用 state::<Backend>() 取出
             app.manage(Backend::new(data_dir));
 
+            // 安装包会把自带 JRE 和后端 jar 放在资源目录；开发模式下资源目录里没有它们，
+            // LaunchSpec::resolve 会自动回退到系统 java + target 目录下的 jar。
+            // 取不到资源目录也不致命，resolve 会走开发模式。
+            let resource_dir = app.path().resource_dir().ok();
+
             // 启动后端最多要等 60 秒，不能卡住窗口，所以放到新线程里。
             // handle 是应用的“遥控器”，可以复制一份带进线程。
             let handle = app.handle().clone();
 
             // thread::spawn(move || {...})：开一个新线程执行闭包。
-            // move 表示把闭包里用到的变量（handle）的所有权“搬进”线程，
+            // move 表示把闭包里用到的变量（handle、resource_dir）的所有权“搬进”线程，
             // 因为线程可能比当前函数活得更久，不能只是借用。
             std::thread::spawn(move || {
                 let backend = handle.state::<Backend>();
-                let status = backend.start(&LaunchSpec::dev());
+                let status = backend.start(&LaunchSpec::resolve(resource_dir.as_deref()));
                 // 启动结束（成功或失败），向前端广播事件 backend://status，事件内容就是状态 JSON。
                 // 发送失败（比如窗口已经关了）也无所谓，所以用 let _ 忽略。
                 let _ = handle.emit("backend://status", status);
