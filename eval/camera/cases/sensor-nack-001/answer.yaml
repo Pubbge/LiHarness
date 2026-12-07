@@ -1,0 +1,7 @@
+category: sensor
+module: kernel/cam_sensor_module/cam_cci
+cause: sensor_i2c_no_ack
+root_cause: 新批次排线上 sensor 的 reset 脚接触不良，上电后 sensor 不应答 I2C
+key_evidence:
+  - "NACK ERROR"
+  - "read id: 0x0 expected id 0x577"

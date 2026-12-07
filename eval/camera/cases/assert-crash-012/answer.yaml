@@ -1,0 +1,6 @@
+category: crash
+module: vendor/camx
+cause: native_crash
+root_cause: 切换时 session 已销毁，ProcessCaptureRequest 仍收到请求，触发 CamX 断言
+key_evidence:
+  - "Abort message"

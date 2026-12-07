@@ -1,0 +1,6 @@
+category: sensor
+module: kernel/cam_sensor_module/cam_sensor_utils
+cause: sensor_power_up_fail
+root_cause: dts 中 MCLK 时钟源改错，clk enable 返回 -EBUSY
+key_evidence:
+  - "clk enable failed"

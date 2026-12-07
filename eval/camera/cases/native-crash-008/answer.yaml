@@ -1,0 +1,7 @@
+category: crash
+module: vendor/camx
+cause: native_crash
+root_cause: 夜景多帧合成中 node 在 flush 后继续回调 ProcessRequestIdDone，访问了已释放的对象
+key_evidence:
+  - "Fatal signal 11"
+  - "ProcessRequestIdDone"

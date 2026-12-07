@@ -45,7 +45,7 @@ class ApiExceptionHandler {
     /** 上传的文件超过 application.yaml 里 spring.servlet.multipart 的上限。 */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<Map<String, String>> tooLarge(MaxUploadSizeExceededException e) {
-        return body(HttpStatus.PAYLOAD_TOO_LARGE, "文件太大：单个文件不能超过 50 MB，一次上传合计不能超过 100 MB");
+        return body(HttpStatus.PAYLOAD_TOO_LARGE, "文件太大：单个文件不能超过 300 MB，一次上传合计不能超过 600 MB");
     }
 
     private static ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {

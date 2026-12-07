@@ -11,7 +11,7 @@ export type PendingAttachment = {
 };
 
 /** 单个文件上限，和后端 spring.servlet.multipart.max-file-size 保持一致 */
-export const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 300 * 1024 * 1024;
 /** 一条消息最多带的附件数，和后端 AttachmentController.MAX_FILES 保持一致 */
 export const MAX_ATTACHMENTS = 20;
 

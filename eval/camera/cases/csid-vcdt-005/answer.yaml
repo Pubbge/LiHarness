@@ -1,0 +1,6 @@
+category: csi_rx
+module: kernel/cam_isp/ife_csid
+cause: csi_vc_dt_mismatch
+root_cause: sensor 的 PDAF 数据从 VC1 输出，CamX 只配了 VC0 的路径
+key_evidence:
+  - "MMAPPED_VC_DT"

@@ -1,0 +1,6 @@
+category: buffer
+module: frameworks/av/camera
+cause: consumer_buffer_starvation
+root_cause: 应用拿到 Image 后没有 close()，ImageReader 的 buffer 被占满
+key_evidence:
+  - "Can't dequeue next output buffer"

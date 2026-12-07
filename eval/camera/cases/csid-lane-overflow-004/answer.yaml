@@ -1,0 +1,6 @@
+category: csi_rx
+module: kernel/cam_isp/ife_csid
+cause: csi_lane_overflow
+root_cause: 4K60 模式数据率提高后 CSID 时钟投票仍是 400MHz，CSID lane FIFO 溢出
+key_evidence:
+  - "LANE1_FIFO_OVERFLOW"

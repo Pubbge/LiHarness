@@ -1,0 +1,6 @@
+category: config
+module: vendor/chi-cdk/usecase
+cause: stream_config_unsupported
+root_cause: CHI usecase 表里没有 1080p + 4K YUV + JPEG 的组合
+key_evidence:
+  - "not supported by HAL"

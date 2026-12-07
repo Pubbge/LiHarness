@@ -63,6 +63,7 @@ public final class AgentLoopPlugin implements Plugin {
         for (AgentProfile profile : profiles.values()) {
             context.register(ExtensionPoints.AGENT, new AgentLoop(profile, models, tools, prompts, guards));
         }
+        context.provide(AgentLoopFactory.class, profile -> new AgentLoop(profile, models, tools, prompts, guards));
     }
 
     private static List<AgentProfile> builtins(int maxSteps) {

@@ -1,0 +1,34 @@
+[    3.000000] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.033100] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.066200] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.099300] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    3.132400] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.165500] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.198600] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    3.231700] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.264800] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    3.297900] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    3.331000] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    3.364100] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.397200] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.430300] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.463400] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.496500] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.529600] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    3.562700] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    3.595800] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.628900] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.662000] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.695100] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    3.728200] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.761300] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.794400] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.827500] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    3.860600] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.893700] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    3.926800] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    3.959900] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    7.794520] CAM_ERR: CAM-SENSOR: cam_sensor_core_power_up: 2172 clk enable failed
+[    7.794522] CAM_ERR: CAM-SENSOR: cam_sensor_core_power_up: 2285 failed
+[    7.794527] CAM_ERR: CAM-SENSOR: cam_sensor_power_up: 1377 power up the core is failed:-16
+[    7.794529] CAM_ERR: CAM-SENSOR: cam_sensor_driver_cmd: 889 power up failed
