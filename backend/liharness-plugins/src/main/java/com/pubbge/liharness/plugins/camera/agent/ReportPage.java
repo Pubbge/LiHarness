@@ -8,6 +8,8 @@ import com.pubbge.liharness.plugins.camera.model.LogFile;
 import com.pubbge.liharness.plugins.camera.model.LogRef;
 import com.pubbge.liharness.plugins.camera.model.Tombstone;
 import com.pubbge.liharness.plugins.camera.parse.CameraLogLoader;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -36,16 +38,30 @@ final class ReportPage {
     /** 附录时间线最多的行数 */
     static final int MAX_TIMELINE = 400;
 
+    /** 代码证据展示被引用范围前后各多少行 */
+    static final int CODE_CONTEXT = 6;
+    /** 代码证据折叠的“更多上下文”前后各多少行 */
+    static final int CODE_WIDE_CONTEXT = 40;
+
     private final CameraAnalyses.Analysis analysis;
     private final CameraReport report;
     private final String question;
     private final String source;
+    private final List<Path> codeRoots;
 
     ReportPage(CameraAnalyses.Analysis analysis, CameraReport report, String question, String source) {
+        this(analysis, report, question, source, List.of());
+    }
+
+    /**
+     * @param codeRoots 源码目录，用来读取代码证据的原文
+     */
+    ReportPage(CameraAnalyses.Analysis analysis, CameraReport report, String question, String source, List<Path> codeRoots) {
         this.analysis = analysis;
         this.report = report;
         this.question = question == null ? "" : question.strip();
         this.source = source;
+        this.codeRoots = List.copyOf(codeRoots);
     }
 
     String render() {
@@ -70,7 +86,10 @@ final class ReportPage {
             .append("<span class=\"tag\">模块 ").append(esc(report.module().isEmpty() ? "未确定" : report.module())).append("</span></div></div>");
         CameraReport.RootCause top = report.rootCauses().isEmpty() ? null : report.rootCauses().get(0);
         List<LogRef> topRefs = top == null ? List.of() : resolve(top.evidence());
-        if (!topRefs.isEmpty()) {
+        if (top != null && !top.chain().isEmpty()) {
+            h.append("<h3>分析过程</h3><p class=\"hint\">从排除其他环节到定位问题，每一步都附原始日志或源码。</p>")
+                .append(chain(top.chain()));
+        } else if (!topRefs.isEmpty()) {
             h.append("<div class=\"sub-title\">佐证（来自 <a href=\"#cause-1\">根因 1</a>）</div>").append(evidence(topRefs));
         } else if (top != null) {
             h.append(noEvidence("结论所依据的根因没有可核实的日志证据，仅供参考。"));
@@ -92,8 +111,18 @@ final class ReportPage {
                 }
                 h.append("</div><p>").append(esc(cause.explanation())).append("</p>");
                 List<LogRef> refs = resolve(cause.evidence());
-                h.append(refs.isEmpty() ? noEvidence("没有可核实的日志证据：引用的行不存在或没有给出，这个观点仅供参考。")
-                    : evidence(refs));
+                boolean chainHasEvidence = cause.chain().stream().anyMatch(st -> !st.evidence().isEmpty() || !st.code().isEmpty());
+                if (!refs.isEmpty()) {
+                    h.append(evidence(refs));
+                } else if (!chainHasEvidence) {
+                    h.append(noEvidence("没有可核实的日志证据：引用的行不存在或没有给出，这个观点仅供参考。"));
+                }
+                if (i > 1 && !cause.chain().isEmpty()) {
+                    h.append("<details><summary>这个根因的分析过程（").append(cause.chain().size()).append(" 步）</summary>")
+                        .append(chain(cause.chain())).append("</details>");
+                } else if (i == 1 && !cause.chain().isEmpty()) {
+                    h.append("<p class=\"hint\">分析过程见上方结论。</p>");
+                }
                 h.append("</article>");
                 i++;
             }
@@ -186,11 +215,78 @@ final class ReportPage {
         return h.toString();
     }
 
+    /** 逻辑链：每一步一个观点，下面是它的日志和代码证据。 */
+    private String chain(List<CameraReport.Step> steps) {
+        StringBuilder h = new StringBuilder("<ol class=\"chain\">");
+        for (CameraReport.Step step : steps) {
+            String kind = switch (step.type()) {
+                case "code" -> "<span class=\"kind code\">代码</span>";
+                case "inference" -> "<span class=\"kind infer\">推断</span>";
+                default -> "<span class=\"kind obs\">日志事实</span>";
+            };
+            h.append("<li><div class=\"step-head\">").append(kind).append("<span class=\"claim\">").append(esc(step.claim()))
+                .append("</span>");
+            if (Boolean.FALSE.equals(step.verified())) {
+                h.append("<span class=\"tag bad\">证据未核实</span>");
+            }
+            h.append("</div>");
+            List<LogRef> logs = resolve(step.evidence());
+            if (!logs.isEmpty()) {
+                h.append(evidence(logs));
+            }
+            for (String ref : step.code()) {
+                CodeRefs.resolve(ref, codeRoots).ifPresent(code -> h.append(codeBlock(code)));
+            }
+            if (logs.isEmpty() && step.code().isEmpty() && step.needsEvidence()) {
+                h.append(noEvidence("这一步没有可核实的证据，仅供参考。"));
+            }
+            h.append("</li>");
+        }
+        return h.append("</ol>").toString();
+    }
+
+    private static String codeBlock(CodeRefs.CodeRef code) {
+        int lines;
+        try {
+            lines = CodeRefs.countLines(code.file());
+        } catch (IOException e) {
+            return "";
+        }
+        int from = Math.max(1, code.start() - CODE_CONTEXT);
+        int to = Math.min(lines, code.end() + CODE_CONTEXT);
+        StringBuilder h = new StringBuilder("<figure><figcaption>源码 <code>").append(esc(code.file().toString())).append("</code> 第 ")
+            .append(code.start() == code.end() ? String.valueOf(code.start()) : code.start() + "–" + code.end())
+            .append(" 行</figcaption><pre class=\"log code\">").append(codeLines(code, from, to)).append("</pre>");
+        int wideFrom = Math.max(1, code.start() - CODE_WIDE_CONTEXT);
+        int wideTo = Math.min(lines, code.end() + CODE_WIDE_CONTEXT);
+        if (wideFrom < from || wideTo > to) {
+            h.append("<details><summary>展开更多代码（第 ").append(wideFrom).append("–").append(wideTo).append(" 行）</summary>")
+                .append("<pre class=\"log code\">").append(codeLines(code, wideFrom, wideTo)).append("</pre></details>");
+        }
+        return h.append("</figure>").toString();
+    }
+
+    private static String codeLines(CodeRefs.CodeRef code, int from, int to) {
+        StringBuilder h = new StringBuilder();
+        List<String> lines = CodeRefs.lines(code.file(), from, to);
+        for (int i = 0; i < lines.size(); i++) {
+            int no = from + i;
+            boolean hit = no >= code.start() && no <= code.end();
+            h.append("<span class=\"ln").append(hit ? " hit" : "").append("\"><span class=\"no\">").append(no)
+                .append("</span>").append(esc(lines.get(i))).append("</span>");
+        }
+        return h.toString();
+    }
+
     /** “文件:行号” → 日志行；不存在的丢弃。 */
     private List<LogRef> resolve(List<String> refs) {
         List<LogRef> out = new ArrayList<>();
         for (String ref : refs) {
-            EvidenceCheck.resolve(ref, analysis.log()).ifPresent(r -> out.add(new LogRef(r.file().name(), r.line(), "")));
+            EvidenceCheck.resolve(ref, analysis.log()).ifPresent(r -> {
+                for (int no = r.line(); no <= Math.min(r.last(), r.line() + 30); no++) {
+                    out.add(new LogRef(r.file().name(), no, ""));
+                }
+            });
         }
         return out;
     }
@@ -335,6 +431,20 @@ final class ReportPage {
         table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{border-bottom:1px solid var(--border);padding:6px 8px;text-align:left}
         code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
         footer{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}
+        h3{font-size:16px;margin:22px 0 4px}
+        ol.chain{list-style:none;counter-reset:step;margin:12px 0 0;padding:0}
+        ol.chain>li{counter-increment:step;position:relative;padding:0 0 18px 40px;border-left:2px solid var(--border);margin-left:13px}
+        ol.chain>li:last-child{border-left-color:transparent}
+        ol.chain>li::before{content:counter(step);position:absolute;left:-14px;top:0;width:26px;height:26px;border-radius:50%;
+          background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600}
+        .step-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;min-height:26px}
+        .claim{font-weight:600;font-size:15px;flex:1;min-width:0}
+        .step-head{flex-wrap:nowrap}
+        .kind{font-size:11.5px;padding:1px 7px;border-radius:6px;white-space:nowrap}
+        .kind.obs{background:#e7f0ff;color:#1c4fd6}.kind.code{background:#efe7ff;color:#6b2fd6}.kind.infer{background:#fff1dc;color:#a35a00}
+        @media (prefers-color-scheme:dark){.kind.obs{background:#1d2b4a;color:#9db8ff}.kind.code{background:#2c2247;color:#c6a8ff}
+          .kind.infer{background:#3a2c14;color:#ffc46b}}
+        pre.code{border-left:3px solid #8e6bff}
         @media print{body{background:#fff}section{break-inside:avoid-page}details{display:block}}
         """;
 }

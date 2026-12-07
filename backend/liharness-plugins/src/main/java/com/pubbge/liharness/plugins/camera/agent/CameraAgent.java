@@ -13,6 +13,7 @@ import com.pubbge.liharness.plugins.camera.detect.Finding;
 import com.pubbge.liharness.plugins.camera.model.Cause;
 import com.pubbge.liharness.plugins.camera.model.LogRef;
 import com.pubbge.liharness.plugins.camera.parse.CameraLogLoader;
+import com.pubbge.liharness.plugins.camera.tools.SourceCode;
 import com.pubbge.liharness.session.SessionEntry;
 import com.pubbge.liharness.session.SessionEvent;
 import com.pubbge.liharness.session.TurnOutcome;
@@ -53,13 +54,16 @@ public final class CameraAgent implements Agent {
 
     private final CameraAnalyses analyses;
     private final Path reportsDirectory;
+    private final SourceCode source;
 
     /**
      * @param reportsDirectory HTML 报告的存放目录
+     * @param source           源码目录，分析员用它检索代码，代码证据也在这里核对
      */
-    public CameraAgent(CameraAnalyses analyses, Path reportsDirectory) {
+    public CameraAgent(CameraAnalyses analyses, Path reportsDirectory, SourceCode source) {
         this.analyses = analyses;
         this.reportsDirectory = reportsDirectory;
+        this.source = source;
     }
 
     @Override
@@ -111,42 +115,75 @@ public final class CameraAgent implements Agent {
     }
 
     private CameraReport consultAnalyst(AgentRun run, CameraAnalyses.Analysis analysis) {
-        String brief = brief(run.input(), analysis);
+        String brief = brief(run.input(), analysis, source);
         CameraReport report = run.delegate(CameraAnalyst.NAME, brief, CameraReport.class);
-        EvidenceCheck.Result checked = EvidenceCheck.check(report, analysis.log());
-        for (int retry = 0; retry < MAX_RETRIES && checked.topUnverified(); retry++) {
-            String feedback = brief + "\n\n## 上一次的报告没有通过证据核对\n第一个根因没有任何有效证据。以下引用不存在："
-                + String.join("、", checked.invalid())
-                + "\n证据必须是工具结果里出现过的“文件:行号”。请先用 camera_search 或 camera_context 找到原文再引用。";
-            checked = EvidenceCheck.check(run.delegate(CameraAnalyst.NAME, feedback, CameraReport.class), analysis.log());
+        EvidenceCheck.Result checked = EvidenceCheck.check(report, analysis.log(), source.roots());
+        for (int retry = 0; retry < MAX_RETRIES && (checked.topUnverified() || checked.topChainIncomplete()); retry++) {
+            String feedback = brief + "\n\n## 上一次的报告没有通过证据核对\n"
+                + (checked.topUnverified() ? "第一个根因没有任何有效证据。" : "")
+                + (checked.topChainIncomplete() ? "第一个根因的逻辑链缺失，或者有步骤（推断步骤除外）没有有效证据。" : "")
+                + (checked.invalid().isEmpty() ? "" : "以下引用不存在：" + String.join("、", checked.invalid()) + "。")
+                + "\n日志证据必须是工具结果里出现过的“文件:行号”，代码证据必须是 camera_code_read 确认过的“路径:行号”。"
+                + "请先用工具找到原文再引用。";
+            checked = EvidenceCheck.check(run.delegate(CameraAnalyst.NAME, feedback, CameraReport.class), analysis.log(),
+                source.roots());
         }
         return checked.report();
     }
 
-    /** 交给分析员的任务：现象描述 + 代码已经得出的结论 + 输出格式。 */
-    static String brief(String question, CameraAnalyses.Analysis analysis) {
+    /** 交给分析员的任务：现象描述 + 代码已经得出的结论 + 参考逻辑链 + 输出格式。 */
+    static String brief(String question, CameraAnalyses.Analysis analysis, SourceCode source) {
         String causes = Arrays.stream(Cause.values())
             .map(c -> "- " + c.id() + "（" + c.category().id() + "，" + c.module() + "）：" + c.description())
             .collect(Collectors.joining("\n"));
         return "## 现象描述\n" + (question.isBlank() ? "（用户没有描述，只给了日志）" : question.strip())
             + "\n\n## 代码分析结果\n" + AnalysisText.header(analysis) + "\n诊断结论（按可能性排序）：\n"
             + AnalysisText.findings(analysis)
+            + referenceChain(analysis)
+            + "\n\n## 源码\n" + (source.configured()
+                ? "源码目录：" + String.join("、", source.roots().stream().map(Path::toString).toList())
+                    + "。需要结合代码时用 camera_code_search / camera_code_read，代码证据写成“绝对路径:行号”或“绝对路径:起始行-结束行”。"
+                : "没有配置源码目录，这次只能用日志佐证；需要看代码才能确认的地方写进 missingEvidence。")
             + "\n\n## 根因分类（cause 字段必须从这里选，都不合适写 other）\n" + causes
             + "\n\n## 输出格式\n只输出一个 JSON 对象：\n"
             + "{\"category\": \"问题类型\", \"module\": \"根因所在模块\", \"summary\": \"一两句话的结论\",\n"
             + " \"rootCauses\": [{\"cause\": \"根因分类\", \"explanation\": \"针对这份日志的解释\", \"confidence\": 0.0到1.0,"
-            + " \"evidence\": [\"文件:行号\"]}],\n"
+            + " \"evidence\": [\"文件:行号\"],\n"
+            + "   \"chain\": [{\"claim\": \"这一步的观点\", \"type\": \"observation|code|inference\","
+            + " \"evidence\": [\"文件:行号\"], \"code\": [\"源码路径:行号\"]}]}],\n"
             + " \"nextSteps\": [\"确认或修改步骤\"], \"missingEvidence\": [\"还需要补抓什么\"]}\n"
-            + "rootCauses 按可能性排序，最多三个；evidence 只能写工具结果里出现过的 文件:行号。";
+            + "rootCauses 按可能性排序，最多三个。第一个根因必须给出 chain：从排除其他可能（例如“平台侧帧都正常返回了”）"
+            + "一步步推到结论，每一步一个观点；observation 步骤附日志证据，code 步骤附代码证据，inference 步骤说明由哪几步推出。"
+            + "evidence 只能写工具结果里出现过的 文件:行号。";
+    }
+
+    /** 代码从检测器结论构造的参考逻辑链，交给分析员作为起点。 */
+    private static String referenceChain(CameraAnalyses.Analysis analysis) {
+        List<Finding> top = analysis.diagnosis().top(1);
+        if (top.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder("\n## 代码给出的参考逻辑链（可以补充、修正，也可以推翻）\n");
+        int i = 1;
+        for (CameraReport.Step step : ChainBuilder.build(analysis.diagnosis(), top.get(0))) {
+            out.append(i++).append(". [").append(step.type()).append("] ").append(step.claim());
+            if (!step.evidence().isEmpty()) {
+                out.append("　证据 ").append(String.join("、", step.evidence()));
+            }
+            out.append('\n');
+        }
+        return out.toString();
     }
 
     /** 不经过模型：直接把检测器的前三条结论写成报告。 */
     static CameraReport fromDiagnosis(CameraAnalyses.Analysis analysis) {
         List<Finding> top = analysis.diagnosis().top(3);
         List<CameraReport.RootCause> causes = new ArrayList<>();
-        for (Finding f : top) {
+        for (int i = 0; i < top.size(); i++) {
+            Finding f = top.get(i);
+            List<CameraReport.Step> chain = i == 0 ? ChainBuilder.build(analysis.diagnosis(), f) : List.of();
             causes.add(new CameraReport.RootCause(f.cause().id(), f.detail(), f.confidence(),
-                f.evidence().stream().map(LogRef::location).toList(), true));
+                f.evidence().stream().map(LogRef::location).toList(), chain, true));
         }
         Cause first = top.isEmpty() ? Cause.UNKNOWN : top.get(0).cause();
         String summary = top.isEmpty() ? Cause.UNKNOWN.description() : first.description() + "。" + top.get(0).detail();
@@ -162,6 +199,21 @@ public final class CameraAgent implements Agent {
         out.append("## 结论\n\n").append(report.summary()).append("\n\n")
             .append("**问题类型**：").append(report.category())
             .append("　**模块**：`").append(report.module().isEmpty() ? "未确定" : report.module()).append("`\n\n");
+        if (!report.rootCauses().isEmpty() && !report.rootCauses().get(0).chain().isEmpty()) {
+            out.append("### 分析过程\n\n");
+            int n = 1;
+            for (CameraReport.Step step : report.rootCauses().get(0).chain()) {
+                out.append(n++).append(". ").append(step.claim())
+                    .append(Boolean.FALSE.equals(step.verified()) ? " ⚠ 证据未核实" : "").append('\n');
+                List<String> refs = new ArrayList<>(step.evidence());
+                refs.addAll(step.code());
+                if (!refs.isEmpty()) {
+                    out.append("   - 证据：").append(String.join("、", refs.stream().limit(3).map(r -> "`" + r + "`").toList()))
+                        .append(refs.size() > 3 ? " 等 " + refs.size() + " 处" : "").append('\n');
+                }
+            }
+            out.append("\n完整的日志和代码原文见 HTML 报告。\n\n");
+        }
         if (!report.rootCauses().isEmpty()) {
             out.append("### 可能的根因\n\n");
             int index = 1;
@@ -233,7 +285,7 @@ public final class CameraAgent implements Agent {
             Path dir = Files.createDirectories(reportsDirectory);
             String name = LocalDate.now() + "-" + analysis.id() + ".html";
             Path file = dir.resolve(name);
-            Files.writeString(file, new ReportPage(analysis, report, question, source).render());
+            Files.writeString(file, new ReportPage(analysis, report, question, source, this.source.roots()).render());
             return file;
         } catch (IOException | RuntimeException e) {
             LOG.log(Level.WARNING, "写 HTML 报告失败：" + e.getMessage());

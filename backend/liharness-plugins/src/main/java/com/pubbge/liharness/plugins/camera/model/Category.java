@@ -18,6 +18,8 @@ public enum Category {
     HANG,
     /** 输出 buffer 不够：消费者不还 buffer */
     BUFFER,
+    /** 平台正常出帧，应用或显示侧没有把帧显示出来：渲染失败、Surface 失效、丢帧 */
+    DISPLAY,
     /** 流配置不被支持 */
     CONFIG,
     /** 日志里没有足够的线索 */

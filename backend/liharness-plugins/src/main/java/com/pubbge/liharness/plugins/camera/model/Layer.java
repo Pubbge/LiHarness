@@ -10,6 +10,8 @@ public enum Layer {
     CHI,
     /** Android 相机框架：cameraserver（Camera3-Device、CameraService……） */
     FRAMEWORK,
+    /** 显示与 buffer 队列：SurfaceFlinger、BufferQueue、BLASTBufferQueue、Surface */
+    DISPLAY,
     /** native crash：tombstone、libc 的 Fatal signal、crash_dump */
     CRASH,
     OTHER

@@ -47,6 +47,10 @@ public final class Signals {
     public static final String FW_BUFFER_TIMEOUT = "fw.buffer_timeout";
     public static final String FW_CONFIG_UNSUPPORTED = "fw.config_unsupported";
 
+    // ---- 应用与显示 ----
+    public static final String DISPLAY_SURFACE_ABANDONED = "display.surface_abandoned";
+    public static final String APP_RENDER_DROP = "app.render_drop";
+
     // ---- crash ----
     public static final String CRASH_FATAL_SIGNAL = "crash.fatal_signal";
 

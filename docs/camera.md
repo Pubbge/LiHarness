@@ -8,10 +8,41 @@
 |---|---|---|
 | 领域模型 | `camera/model` | `CamEvent`（哪一层、哪个组件、哪个函数、什么信号、证据在哪一行）、`Tombstone`、`CameraLog`；问题类型 `Category`、根因分类 `Cause`（带模块和确认步骤） |
 | 解析 | `camera/parse` | `LineParser` 识别 logcat（threadtime、Android Studio 导出）、内核日志（dmesg、journalctl、bugreport）的格式；`SignalRules` 把原文映射成信号；`TombstoneParser` 识别 crash；`CameraLogLoader` 处理文件、目录和 zip |
-| 检测 | `camera/detect` | 每类问题一个检测器：sensor、MIPI 接收（CSIPHY/CSID）、无帧（SOF freeze）、ISP 与 SMMU、crash、请求与 buffer；`Diagnoser` 排主次：现象类结论在有根因候选时降权，置信度相近时先出现的排前面 |
-| Agent | `camera/agent` | `camera` Agent 固定流程：收集日志 → 解析与检测 → 交给 `camera-analyst` 推理 → 代码核对证据（引用不存在的行会被删掉，第一根因没有证据时打回重做一次）→ 输出报告并存 `report.json` |
+| 检测 | `camera/detect` | 每类问题一个检测器：sensor、MIPI 接收（CSIPHY/CSID）、无帧（SOF freeze）、ISP 与 SMMU、crash、请求与 buffer、应用与显示（Surface 失效、渲染失败丢帧）；`Diagnoser` 排主次：现象类结论在有根因候选时降权，置信度相近时先出现的排前面 |
+| Agent | `camera/agent` | `camera` Agent 固定流程：收集日志 → 解析与检测 → 交给 `camera-analyst` 推理 → 代码核对证据（引用不存在的日志行、源码行会被删掉，第一根因没有证据或逻辑链不完整时打回重做一次）→ 输出报告并存 `report.json` |
 
-模型能用的工具都是领域查询：`camera_analyze`、`camera_findings`、`camera_timeline`、`camera_search`、`camera_context`。默认的通用助手也能用它们。
+模型能用的工具都是领域查询：`camera_analyze`、`camera_findings`、`camera_timeline`、`camera_search`、`camera_context`，配置了源码目录时还有 `camera_code_search`、`camera_code_read`。默认的通用助手也能用它们。
+
+## 逻辑链
+
+结论不是一句话，而是一条从排除到定位的推理链。例如“回到前台预览卡住”：
+
+1. 【日志事实】相机正常打开，pipeline 建立成功 —— 附日志
+2. 【日志事实】HAL 每一帧都正常返回了结果，平台出帧正常 —— 附日志
+3. 【日志事实】应用 onPause 时销毁了 Surface，BufferQueue 被 abandon —— 附日志
+4. 【代码】`onSurfaceDestroyed` 只清空引用，没有通知 HAL 停流 —— 附源码
+5. 【代码】之后每一帧都因 Surface 无效被丢弃 —— 附日志和源码
+6. 【推断】所以是应用回前台没有重建预览 Surface，不是平台出帧问题
+
+每一步一个观点，分三种：**日志事实**（附 `文件:行号`）、**代码**（附 `源码路径:行号` 或 `路径:起始行-结束行`）、**推断**（由前面几步推出，不需要证据）。代码逐条核对每一步的证据：日志行必须存在，源码文件必须在配置的源码目录里、行号在文件范围内；核对不过的步骤标为“证据未核实”，第一根因的链条不完整时打回分析员重做一次。
+
+检测器也会给出一条参考逻辑链（先排除平台、再列根因的日志事实和后续现象、最后推出结论），交给分析员作为起点；模型不可用时报告直接用它。
+
+### 源码目录
+
+在 `settings.yaml` 里配置，分析员才能结合代码分析：
+
+```yaml
+plugins:
+  camera:
+    sourceDirectories:
+      - ~/qcom/vendor/qcom/proprietary/camx
+      - ~/qcom/vendor/qcom/proprietary/chi-cdk
+      - ~/qcom/kernel/camera-kernel
+      - ~/qcom/packages/apps/SnapdragonCamera
+```
+
+`camera_code_search` 在这些目录里按正则搜 C/C++/Java/dts 等源码（跳过 `.git`、`out`、`prebuilts`），典型用法是拿日志里的报错文字找到打印它的代码；`camera_code_read` 读带行号的片段。没有配置时只用日志佐证，需要看代码才能确认的地方写进“还缺的证据”。
 
 ## HTML 报告
 
@@ -19,12 +50,13 @@
 
 报告的原则是**每一个观点都附原始日志**：
 
-- 结论、每个根因、每条检测器结论、每个 crash 下面，都贴出被引用日志行前后 8 行的原文（文件名、行号，被引用的行高亮），同一文件里相近的证据合并成一块；
+- 结论下面是**分析过程**：逻辑链按步骤编号，每一步标出类型（日志事实 / 代码 / 推断），下面贴日志原文和源码原文（被引用的源码行高亮，前后 6 行，可展开 40 行）；其他根因的逻辑链折叠显示；
+- 每个根因、每条检测器结论、每个 crash 下面，都贴出被引用日志行前后 8 行的原文（文件名、行号，被引用的行高亮），同一文件里相近的证据合并成一块；
 - 每块下面可以展开前后 60 行的更大上下文；
 - 模型给出的根因如果没有可核实的证据（引用的行不存在或没给），会用红色明确标出“仅供参考”；
 - 相似历史案例附上当时的关键日志；附录里有日志文件清单和命中信号的事件时间线。
 
-日志原文都由代码从文件中读取，不经过模型，所以证据不会被改写。
+日志和源码原文都由代码从文件中读取，不经过模型，所以证据不会被改写。
 
 ## 挑哪些日志文件
 

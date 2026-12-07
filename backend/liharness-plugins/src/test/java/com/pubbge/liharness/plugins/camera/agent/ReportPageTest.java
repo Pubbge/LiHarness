@@ -33,8 +33,8 @@ class ReportPageTest {
         CameraAnalyses.Analysis analysis = new CameraAnalyses.Analysis("abc", List.of(log), camera, diagnosis, dir,
             CaseSignature.of(camera, diagnosis), List.of());
         CameraReport report = new CameraReport("csi_rx", "kernel/cam_isp/ife_csid", "lane 溢出", List.of(
-            new CameraReport.RootCause("csi_lane_overflow", "有证据", 0.8, List.of("dmesg.txt:2"), true),
-            new CameraReport.RootCause("other", "没证据", 0.2, List.of(), false)), List.of("提高 CSID 时钟"), List.of());
+            new CameraReport.RootCause("csi_lane_overflow", "有证据", 0.8, List.of("dmesg.txt:2"), List.of(), true),
+            new CameraReport.RootCause("other", "没证据", 0.2, List.of(), List.of(), false)), List.of("提高 CSID 时钟"), List.of());
 
         String html = new ReportPage(analysis, report, "4K60 卡住", "测试").render();
 

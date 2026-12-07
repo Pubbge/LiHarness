@@ -28,7 +28,8 @@ public final class SignalRules {
     }
 
     private static final Set<Layer> KERNEL = Set.of(Layer.KERNEL);
-    private static final Set<Layer> USER = Set.of(Layer.CAMX, Layer.CHI, Layer.FRAMEWORK);
+    private static final Set<Layer> USER = Set.of(Layer.CAMX, Layer.CHI, Layer.FRAMEWORK, Layer.DISPLAY);
+    private static final Set<Layer> APP = Set.of(Layer.OTHER, Layer.DISPLAY, Layer.FRAMEWORK);
     private static final Set<Layer> FRAMEWORK = Set.of(Layer.FRAMEWORK);
 
     static final List<Rule> RULES = List.of(
@@ -85,6 +86,14 @@ public final class SignalRules {
         rule(Signals.FW_CONFIG_UNSUPPORTED, FRAMEWORK, null, null,
             "(?i)not supported by HAL|configureStreams.*(fail|unsupported|not supported)"),
         rule(Signals.FW_SERIOUS_ERROR, USER, null, null, "(?i)serious error"),
+
+        // ---- 应用与显示 ----
+        // 丢帧的行里常带“surface invalid”，所以先匹配丢帧
+        rule(Signals.APP_RENDER_DROP, APP, null, null,
+            "(?i)render(?:ing)?\\s*fail|drop(?:ped|ping)?\\s+(?:a\\s+)?frame|frame\\s+dropped|skip(?:ped|ping)?\\s+frame"),
+        rule(Signals.DISPLAY_SURFACE_ABANDONED, APP, null, null,
+            "(?i)BufferQueue has been abandoned|surface (?:has been |was )?abandoned|Surface (?:is )?(?:invalid|released)"
+                + "|surfaceDestroyed|queueBuffer.*(?:error|fail)"),
 
         // ---- crash ----
         rule(Signals.CRASH_FATAL_SIGNAL, Set.of(Layer.CRASH), null, null,

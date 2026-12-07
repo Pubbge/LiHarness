@@ -40,7 +40,10 @@ final class LineParser {
     /** 相机框架的 logcat 标签 */
     private static final Pattern FRAMEWORK_TAG = Pattern.compile(
         "(?i)^(Camera3-.*|Camera2.*|CameraService.*|CameraDevice.*|CameraProvider.*|CameraCaptureSession|CameraManager.*"
-            + "|cameraserver|ImageReader.*|BufferQueueProducer|Legacy-CameraDevice-JNI|RequestThread.*)$");
+            + "|cameraserver|ImageReader.*|Legacy-CameraDevice-JNI|RequestThread.*)$");
+    /** 显示与 buffer 队列的 logcat 标签 */
+    private static final Pattern DISPLAY_TAG = Pattern.compile(
+        "^(SurfaceFlinger|BufferQueue.*|BLASTBufferQueue|Surface|SurfaceView|SurfaceControl|HWComposer|Choreographer)$");
     private static final Pattern CRASH_TAG = Pattern.compile("^(libc|DEBUG|crash_dump(32|64)?|tombstoned)$");
 
     private LineParser() {
@@ -110,10 +113,14 @@ final class LineParser {
         if (FRAMEWORK_TAG.matcher(tag).matches()) {
             return new Parsed(TimeBase.WALL, time, Layer.FRAMEWORK, level, tag, "", "", body.strip(), pid, tag);
         }
+        if (DISPLAY_TAG.matcher(tag).matches()) {
+            return new Parsed(TimeBase.WALL, time, Layer.DISPLAY, level, tag, "", "", body.strip(), pid, tag);
+        }
         if (CRASH_TAG.matcher(tag).matches()) {
             return new Parsed(TimeBase.WALL, time, Layer.CRASH, level, tag, "", "", body, pid, tag);
         }
-        if (tag.toLowerCase(Locale.ROOT).contains("camera") || tag.equals("mm-camera")) {
+        // 相机应用的标签各家不同（SnapCam、OppoCamera、CameraApp……），含 cam 的都收进来
+        if (tag.toLowerCase(Locale.ROOT).contains("cam")) {
             return new Parsed(TimeBase.WALL, time, Layer.OTHER, level, tag, "", "", body.strip(), pid, tag);
         }
         return null;

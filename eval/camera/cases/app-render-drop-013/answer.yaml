@@ -1,0 +1,7 @@
+category: display
+module: app / frameworks/native (SurfaceFlinger)
+cause: app_render_drop
+root_cause: 应用 onPause 销毁预览 Surface 后 onResume 没有重建，HAL 正常出帧但渲染失败全部丢弃
+key_evidence:
+  - "BufferQueue has been abandoned"
+  - "render failed"

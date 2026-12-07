@@ -1,0 +1,101 @@
+12-07 10:15:00.000   1001   1001 I CameraService: CameraService::connect call (PID 4321 "org.codeaurora.snapcam", camera ID 0)
+12-07 10:15:00.005    780    812 I CamX    : [CORE_CFG][HAL    ] camxhal3.cpp:687 open() Open: Camera 0
+12-07 10:15:00.040    780    812 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:1402 FinalizePipeline() Pipeline RealTimePreview_0 finalized
+12-07 10:15:00.060   4321   4321 I SnapCam : startPreview: surface=SurfaceView@3a7b size=1920x1080
+12-07 10:15:00.100    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 1 result sent, buffers=1 status=OK
+12-07 10:15:00.104   4321   4400 D SnapCam : onPreviewFrame: frame 1 rendered
+12-07 10:15:00.133    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 2 result sent, buffers=1 status=OK
+12-07 10:15:00.137   4321   4400 D SnapCam : onPreviewFrame: frame 2 rendered
+12-07 10:15:00.166    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 3 result sent, buffers=1 status=OK
+12-07 10:15:00.170   4321   4400 D SnapCam : onPreviewFrame: frame 3 rendered
+12-07 10:15:00.199    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 4 result sent, buffers=1 status=OK
+12-07 10:15:00.203   4321   4400 D SnapCam : onPreviewFrame: frame 4 rendered
+12-07 10:15:00.232    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 5 result sent, buffers=1 status=OK
+12-07 10:15:00.236   4321   4400 D SnapCam : onPreviewFrame: frame 5 rendered
+12-07 10:15:00.265    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 6 result sent, buffers=1 status=OK
+12-07 10:15:00.269   4321   4400 D SnapCam : onPreviewFrame: frame 6 rendered
+12-07 10:15:00.298    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 7 result sent, buffers=1 status=OK
+12-07 10:15:00.302   4321   4400 D SnapCam : onPreviewFrame: frame 7 rendered
+12-07 10:15:00.331    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 8 result sent, buffers=1 status=OK
+12-07 10:15:00.335   4321   4400 D SnapCam : onPreviewFrame: frame 8 rendered
+12-07 10:15:00.364    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 9 result sent, buffers=1 status=OK
+12-07 10:15:00.368   4321   4400 D SnapCam : onPreviewFrame: frame 9 rendered
+12-07 10:15:00.397    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 10 result sent, buffers=1 status=OK
+12-07 10:15:00.401   4321   4400 D SnapCam : onPreviewFrame: frame 10 rendered
+12-07 10:15:00.430    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 11 result sent, buffers=1 status=OK
+12-07 10:15:00.434   4321   4400 D SnapCam : onPreviewFrame: frame 11 rendered
+12-07 10:15:00.463    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 12 result sent, buffers=1 status=OK
+12-07 10:15:00.467   4321   4400 D SnapCam : onPreviewFrame: frame 12 rendered
+12-07 10:15:00.496    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 13 result sent, buffers=1 status=OK
+12-07 10:15:00.500   4321   4400 D SnapCam : onPreviewFrame: frame 13 rendered
+12-07 10:15:00.529    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 14 result sent, buffers=1 status=OK
+12-07 10:15:00.533   4321   4400 D SnapCam : onPreviewFrame: frame 14 rendered
+12-07 10:15:00.562    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 15 result sent, buffers=1 status=OK
+12-07 10:15:00.566   4321   4400 D SnapCam : onPreviewFrame: frame 15 rendered
+12-07 10:15:00.595    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 16 result sent, buffers=1 status=OK
+12-07 10:15:00.599   4321   4400 D SnapCam : onPreviewFrame: frame 16 rendered
+12-07 10:15:00.628    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 17 result sent, buffers=1 status=OK
+12-07 10:15:00.632   4321   4400 D SnapCam : onPreviewFrame: frame 17 rendered
+12-07 10:15:00.661    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 18 result sent, buffers=1 status=OK
+12-07 10:15:00.665   4321   4400 D SnapCam : onPreviewFrame: frame 18 rendered
+12-07 10:15:00.694    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 19 result sent, buffers=1 status=OK
+12-07 10:15:00.698   4321   4400 D SnapCam : onPreviewFrame: frame 19 rendered
+12-07 10:15:00.727    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 20 result sent, buffers=1 status=OK
+12-07 10:15:00.731   4321   4400 D SnapCam : onPreviewFrame: frame 20 rendered
+12-07 10:15:00.760    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 21 result sent, buffers=1 status=OK
+12-07 10:15:00.764   4321   4400 D SnapCam : onPreviewFrame: frame 21 rendered
+12-07 10:15:00.793    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 22 result sent, buffers=1 status=OK
+12-07 10:15:00.797   4321   4400 D SnapCam : onPreviewFrame: frame 22 rendered
+12-07 10:15:00.826    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 23 result sent, buffers=1 status=OK
+12-07 10:15:00.830   4321   4400 D SnapCam : onPreviewFrame: frame 23 rendered
+12-07 10:15:00.859    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 24 result sent, buffers=1 status=OK
+12-07 10:15:00.863   4321   4400 D SnapCam : onPreviewFrame: frame 24 rendered
+12-07 10:15:00.892    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 25 result sent, buffers=1 status=OK
+12-07 10:15:00.896   4321   4400 D SnapCam : onPreviewFrame: frame 25 rendered
+12-07 10:15:00.925    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 26 result sent, buffers=1 status=OK
+12-07 10:15:00.929   4321   4400 D SnapCam : onPreviewFrame: frame 26 rendered
+12-07 10:15:00.958    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 27 result sent, buffers=1 status=OK
+12-07 10:15:00.962   4321   4400 D SnapCam : onPreviewFrame: frame 27 rendered
+12-07 10:15:00.991    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 28 result sent, buffers=1 status=OK
+12-07 10:15:00.995   4321   4400 D SnapCam : onPreviewFrame: frame 28 rendered
+12-07 10:15:01.024    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 29 result sent, buffers=1 status=OK
+12-07 10:15:01.028   4321   4400 D SnapCam : onPreviewFrame: frame 29 rendered
+12-07 10:15:01.057    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 30 result sent, buffers=1 status=OK
+12-07 10:15:01.061   4321   4400 D SnapCam : onPreviewFrame: frame 30 rendered
+12-07 10:15:01.090   4321   4321 I SnapCam : onPause: surfaceDestroyed, releasing SurfaceView@3a7b
+12-07 10:15:01.091   4321   4400 E BufferQueueProducer: [SurfaceView[org.codeaurora.snapcam/MainActivity]#0] dequeueBuffer: BufferQueue has been abandoned
+12-07 10:15:01.092   4321   4400 W SnapCam : PreviewRenderer: render failed (surface invalid), drop frame 31
+12-07 10:15:01.090    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 31 result sent, buffers=1 status=OK
+12-07 10:15:01.123    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 32 result sent, buffers=1 status=OK
+12-07 10:15:01.156    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 33 result sent, buffers=1 status=OK
+12-07 10:15:01.189    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 34 result sent, buffers=1 status=OK
+12-07 10:15:01.222    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 35 result sent, buffers=1 status=OK
+12-07 10:15:01.255    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 36 result sent, buffers=1 status=OK
+12-07 10:15:01.288    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 37 result sent, buffers=1 status=OK
+12-07 10:15:01.321    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 38 result sent, buffers=1 status=OK
+12-07 10:15:01.354    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 39 result sent, buffers=1 status=OK
+12-07 10:15:01.387    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 40 result sent, buffers=1 status=OK
+12-07 10:15:01.420    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 41 result sent, buffers=1 status=OK
+12-07 10:15:01.453    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 42 result sent, buffers=1 status=OK
+12-07 10:15:01.486    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 43 result sent, buffers=1 status=OK
+12-07 10:15:01.519    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 44 result sent, buffers=1 status=OK
+12-07 10:15:01.552    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 45 result sent, buffers=1 status=OK
+12-07 10:15:01.585    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 46 result sent, buffers=1 status=OK
+12-07 10:15:01.618    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 47 result sent, buffers=1 status=OK
+12-07 10:15:01.651    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 48 result sent, buffers=1 status=OK
+12-07 10:15:01.684    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 49 result sent, buffers=1 status=OK
+12-07 10:15:01.717    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 50 result sent, buffers=1 status=OK
+12-07 10:15:01.750    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 51 result sent, buffers=1 status=OK
+12-07 10:15:01.783    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 52 result sent, buffers=1 status=OK
+12-07 10:15:01.816    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 53 result sent, buffers=1 status=OK
+12-07 10:15:01.849    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 54 result sent, buffers=1 status=OK
+12-07 10:15:01.882    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 55 result sent, buffers=1 status=OK
+12-07 10:15:01.915    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 56 result sent, buffers=1 status=OK
+12-07 10:15:01.948    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 57 result sent, buffers=1 status=OK
+12-07 10:15:01.981    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 58 result sent, buffers=1 status=OK
+12-07 10:15:02.014    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 59 result sent, buffers=1 status=OK
+12-07 10:15:02.047    780    915 I CamX    : [CORE_CFG][CORE   ] camxsession.cpp:3721 ProcessResults() Session 0x7a3c frame 60 result sent, buffers=1 status=OK
+12-07 10:15:02.120   4321   4400 W SnapCam : PreviewRenderer: render failed (surface invalid), drop frame 40
+12-07 10:15:02.130   4321   4400 W SnapCam : PreviewRenderer: render failed (surface invalid), drop frame 50
+12-07 10:15:02.140   4321   4400 W SnapCam : PreviewRenderer: render failed (surface invalid), drop frame 60
+12-07 10:15:02.480   4321   4321 I SnapCam : onResume: preview surface not recreated, mPreviewSurface=null

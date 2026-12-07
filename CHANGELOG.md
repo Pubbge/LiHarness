@@ -10,9 +10,10 @@
 - **设置页补全**：MCP 服务器、工具与权限、技能、插件（可启停）都换成了真正的页面，去掉"待实现"的占位。
 
 ### Added
+- **Camera 逻辑链与代码佐证**：报告的结论改为“分析过程”——从排除其他环节到定位问题的编号步骤，每步标出日志事实 / 代码 / 推断，并贴出日志原文和源码原文；代码逐条核对每一步的日志行和源码行，第一根因的链条不完整时打回重做。新增源码目录配置（`plugins.camera.sourceDirectories`）和 `camera_code_search`、`camera_code_read` 工具；检测器结论自动生成参考逻辑链；新增应用与显示侧检测（Surface 失效、BufferQueue 被 abandon、渲染失败丢帧，平台无错误时判为根因）。
 - **Camera HTML 报告**：camera Agent 每次分析另存一份独立的 HTML 报告，结论、根因、检测器结论、crash 下面都贴出被引用日志行的前后原文（高亮被引用的行，可展开更大上下文），没有证据的观点明确标出。对话里的链接可以直接用系统浏览器打开。
 - **Camera 案例库**：查清根因的 bug 在设置页用 analysis_id 存成案例（特征由代码生成、结论由人确认），以后的分析自动比对并列出相似历史案例。四项加权匹配（信号、首要错误、关键字段、关键日志），附留一法评测。案例目录可配置成共用 git 仓库，带日志摘录的案例可直接当评测题。
-- **Camera 问题分析**：新增 `camera` 插件。日志（logcat、dmesg、tombstone、bugreport.zip）解析成 camera 领域模型；6 个检测器覆盖 sensor 上电/probe、CSIPHY/CSID 接收错误、SOF freeze、IFE 总线与 SMMU、native crash、请求超时与 buffer 耗尽；`Diagnoser` 区分根因和现象。`camera` Agent 用代码固定排查流程，交给 `camera-analyst` 推理后逐条核对证据。输入框新增 Agent 选择。新增评测集格式、打分器和 12 道样例题（`eval/camera`）。
+- **Camera 问题分析**：新增 `camera` 插件。日志（logcat、dmesg、tombstone、bugreport.zip）解析成 camera 领域模型；6 个检测器覆盖 sensor 上电/probe、CSIPHY/CSID 接收错误、SOF freeze、IFE 总线与 SMMU、native crash、请求超时与 buffer 耗尽；`Diagnoser` 区分根因和现象。`camera` Agent 用代码固定排查流程，交给 `camera-analyst` 推理后逐条核对证据。输入框新增 Agent 选择。新增评测集格式、打分器和 13 道样例题（`eval/camera`）。
 - agent-loop 插件提供 `AgentLoopFactory` 服务，其他插件可以用代码定义角色。
 - **MCP 远程服务器**：除了本机命令（stdio），还能接 Streamable HTTP 和旧版 HTTP + SSE 服务器，支持认证请求头（值存进凭据文件）；设置页新增"远程服务器（HTTP）"表单和"全部重新连接"按钮。传输层抽成 `McpTransport`，客户端会回应服务器发来的 `ping`。
 - **上传技能**：设置 → 技能里点击或拖入 `SKILL.md`、`名字.md`，或技能文件夹打包的 `.zip`（一个包里可以有多个技能），同名替换、立即生效，也可以删除。技能目录里的脚本、参考资料会在技能激活时列给模型。

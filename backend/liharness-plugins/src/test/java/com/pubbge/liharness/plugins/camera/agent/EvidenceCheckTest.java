@@ -24,8 +24,8 @@ class EvidenceCheckTest {
             "[ 1.0] CAM_ERR: CAM-CRM: __cam_req_mgr_process_sof_freeze: 1800 SOF freeze for session 1 link 0x1\n");
         CameraLog camera = CameraLogLoader.load(List.of(log), Files.createDirectories(dir.resolve("work")));
         CameraReport report = new CameraReport("no_frame", "kernel/cam_req_mgr", "无帧", List.of(
-            new CameraReport.RootCause("sof_freeze_no_data", "真的", 0.8, List.of("dmesg.txt:1", "dmesg.txt:99"), null),
-            new CameraReport.RootCause("csi_lane_overflow", "编的", 0.7, List.of("other.txt:3"), null)), List.of(), List.of());
+            new CameraReport.RootCause("sof_freeze_no_data", "真的", 0.8, List.of("dmesg.txt:1", "dmesg.txt:99"), List.of(), null),
+            new CameraReport.RootCause("csi_lane_overflow", "编的", 0.7, List.of("other.txt:3"), List.of(), null)), List.of(), List.of());
 
         EvidenceCheck.Result result = EvidenceCheck.check(report, camera);
 

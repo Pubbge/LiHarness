@@ -11,6 +11,9 @@ import com.pubbge.liharness.plugins.camera.agent.CameraAnalyst;
 import com.pubbge.liharness.plugins.camera.detect.Detector;
 import com.pubbge.liharness.plugins.camera.detect.Detectors;
 import com.pubbge.liharness.plugins.camera.tools.AnalyzeTool;
+import com.pubbge.liharness.plugins.camera.tools.CodeReadTool;
+import com.pubbge.liharness.plugins.camera.tools.CodeSearchTool;
+import com.pubbge.liharness.plugins.camera.tools.SourceCode;
 import com.pubbge.liharness.plugins.camera.tools.ContextTool;
 import com.pubbge.liharness.plugins.camera.tools.FindingsTool;
 import com.pubbge.liharness.plugins.camera.tools.SearchTool;
@@ -66,9 +69,13 @@ public final class CameraPlugin implements Plugin {
         context.register(ExtensionPoints.TOOL, new TimelineTool(analyses));
         context.register(ExtensionPoints.TOOL, new SearchTool(analyses));
         context.register(ExtensionPoints.TOOL, new ContextTool(analyses));
+        SourceCode source = new SourceCode(settings.sourceRoots());
+        context.register(ExtensionPoints.TOOL, new CodeSearchTool(source));
+        context.register(ExtensionPoints.TOOL, new CodeReadTool(source));
 
         AgentLoopFactory loops = context.service(AgentLoopFactory.class);
         context.register(ExtensionPoints.AGENT, loops.create(CameraAnalyst.profile()));
-        context.register(ExtensionPoints.AGENT, new CameraAgent(analyses, context.dataDirectory().resolve("reports")));
+        context.register(ExtensionPoints.AGENT,
+            new CameraAgent(analyses, context.dataDirectory().resolve("reports"), source));
     }
 }

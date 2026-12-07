@@ -22,9 +22,23 @@ import java.util.Map;
  *       crash: [tombstone*]
  *       bugreport: [bugreport*]
  *     caseDirectory: ~/camera-cases   # 案例库目录，建议是一个部门共用的 git 仓库；默认在插件数据目录下
+ *     sourceDirectories:             # 源码目录：分析时检索代码、用代码佐证结论
+ *       - ~/qcom/vendor/qcom/proprietary/camx
+ *       - ~/qcom/vendor/qcom/proprietary/chi-cdk
+ *       - ~/qcom/kernel/camera-kernel
  * </pre>
  */
-record CameraSettings(Map<String, List<String>> logFiles, String caseDirectory) {
+record CameraSettings(Map<String, List<String>> logFiles, String caseDirectory, List<String> sourceDirectories) {
+
+    /** 源码目录：分析员在这里检索代码、引用代码证据。~ 展开为主目录。 */
+    List<Path> sourceRoots() {
+        if (sourceDirectories == null) {
+            return List.of();
+        }
+        return sourceDirectories.stream().filter(d -> d != null && !d.isBlank()).map(String::strip)
+            .map(d -> Path.of(d.equals("~") || d.startsWith("~/") ? System.getProperty("user.home") + d.substring(1) : d))
+            .toList();
+    }
 
     /** 案例库目录；没配置时用插件数据目录下的 cases。~ 展开为主目录。 */
     Path caseDirectory(Path dataDirectory) {

@@ -10,6 +10,6 @@ public final class Detectors {
 
     public static List<Detector> builtin() {
         return List.of(new SensorDetector(), new CsiDetector(), new FrameDetector(), new IspDetector(),
-            new CrashDetector(), new RequestDetector());
+            new CrashDetector(), new RequestDetector(), new AppDetector());
     }
 }
