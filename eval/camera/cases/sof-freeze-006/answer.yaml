@@ -1,0 +1,6 @@
+category: no_frame
+module: kernel/cam_req_mgr
+cause: sof_freeze_no_data
+root_cause: stream on 寄存器序列缺少 MIPI 输出使能，sensor 没有输出数据
+key_evidence:
+  - "SOF freeze"

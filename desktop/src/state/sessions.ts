@@ -27,6 +27,8 @@ type Store = {
   states: Record<string, SessionState>;
   panels: Panels;
   error: string | null;
+  /** 发消息时使用的 Agent，默认 default */
+  agent: string;
 
   refreshList: () => Promise<void>;
   refreshPanels: () => Promise<void>;
@@ -39,6 +41,7 @@ type Store = {
   removeAll: () => Promise<void>;
   clearCurrent: () => Promise<void>;
   dismissError: () => void;
+  setAgent: (agent: string) => void;
 };
 
 /** 会引起面板数据变化的事件：收到后重新读取观测面板 */
@@ -113,6 +116,9 @@ export const useSessions = create<Store>((set, get) => {
     states: {},
     panels: {},
     error: null,
+    agent: "default",
+
+    setAgent: (agent) => set({ agent }),
 
     refreshList: () => guarded(async () => set({ sessions: await listSessions() })),
 
@@ -138,7 +144,7 @@ export const useSessions = create<Store>((set, get) => {
           watch(id);
         }
         set({ error: null });
-        await startTurn(id, text, undefined, attachments);
+        await startTurn(id, text, get().agent, attachments);
       }),
 
     stop: () =>

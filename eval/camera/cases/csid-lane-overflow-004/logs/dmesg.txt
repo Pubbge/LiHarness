@@ -1,0 +1,60 @@
+[  100.000000] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  100.033100] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.066200] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.099300] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  100.132400] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  100.165500] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  100.198600] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.231700] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  100.264800] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.297900] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.331000] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  100.364100] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  100.397200] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.430300] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  100.463400] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.496500] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  100.529600] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  100.562700] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  100.595800] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.628900] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  100.662000] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  100.695100] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  100.728200] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  100.761300] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.794400] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.827500] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  100.860600] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  100.893700] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.926800] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  100.959900] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  100.993000] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  101.026100] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  101.059200] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  101.092300] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  101.125400] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  101.158500] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  101.191600] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  101.224700] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  101.257800] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  101.290900] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  101.324000] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  101.357100] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  101.390200] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  101.423300] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  101.456400] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  101.489500] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  101.522600] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  101.555700] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  101.588800] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  101.621900] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  110.000000] CAM_INFO: CAM-ISP: cam_ife_csid_irq: 5288 CSID:1 IPP SOF received
+[  110.033000] CAM_INFO: CAM-ISP: cam_ife_csid_irq: 5288 CSID:1 IPP SOF received
+[  110.066000] CAM_INFO: CAM-ISP: cam_ife_csid_irq: 5288 CSID:1 IPP SOF received
+[  110.099000] CAM_INFO: CAM-ISP: cam_ife_csid_irq: 5288 CSID:1 IPP SOF received
+[  110.132000] CAM_INFO: CAM-ISP: cam_ife_csid_irq: 5288 CSID:1 IPP SOF received
+[  110.300000] CAM_ERR: CAM-ISP: cam_ife_csid_irq: 4990 CSID:1 RX_ERROR_LANE1_FIFO_OVERFLOW: Skew/Less Data on lanes/ Slow csid clock:400000000Hz
+[  110.310000] CAM_ERR: CAM-ISP: cam_ife_csid_irq: 4990 CSID:1 RX_ERROR_LANE1_FIFO_OVERFLOW: Skew/Less Data on lanes/ Slow csid clock:400000000Hz
+[  110.320000] CAM_ERR: CAM-ISP: cam_ife_csid_irq: 4990 CSID:1 RX_ERROR_LANE1_FIFO_OVERFLOW: Skew/Less Data on lanes/ Slow csid clock:400000000Hz
+[  110.400000] CAM_ERR: CAM-ISP: cam_ife_hw_mgr_handle_csid_event: 7710 CSID fatal error detected, ctx 0
+[  111.800000] CAM_ERR: CAM-CRM: __cam_req_mgr_process_sof_freeze: 1800 SOF freeze for session 8520192 link 0xb50105

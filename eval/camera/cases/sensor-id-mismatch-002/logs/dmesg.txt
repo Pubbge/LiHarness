@@ -1,0 +1,43 @@
+[    4.000000] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.033100] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    4.066200] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.099300] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.132400] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    4.165500] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.198600] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    4.231700] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.264800] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.297900] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.331000] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    4.364100] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.397200] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    4.430300] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.463400] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.496500] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.529600] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.562700] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.595800] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.628900] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.662000] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.695100] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.728200] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    4.761300] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.794400] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    4.827500] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    4.860600] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    4.893700] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    4.926800] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    4.959900] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    6.100000] CAM_WARN: CAM-SENSOR: cam_sensor_match_id: 707 read id: 0x356 expected id 0x577:
+[    6.110000] CAM_ERR: CAM-SENSOR: cam_sensor_match_id: 712 chip id 356 does not match 577
+[    6.120000] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 742 Not a hot plug sensor, match sensor id failed
+[    7.000000] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    7.033100] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    7.066200] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    7.099300] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    7.132400] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[    7.165500] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    7.198600] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[    7.231700] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[    7.264800] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[    7.297900] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open

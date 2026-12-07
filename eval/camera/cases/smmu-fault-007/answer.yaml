@@ -1,0 +1,6 @@
+category: memory
+module: kernel/cam_smmu
+cause: smmu_page_fault
+root_cause: 连拍时 full 输出 buffer 按旧分辨率分配，IFE 写越界
+key_evidence:
+  - "page fault"

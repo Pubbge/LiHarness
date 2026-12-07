@@ -3,6 +3,7 @@ package com.pubbge.liharness.plugins;
 import com.pubbge.liharness.kernel.Plugin;
 import com.pubbge.liharness.plugins.agentloop.AgentLoopPlugin;
 import com.pubbge.liharness.plugins.calculator.CalculatorPlugin;
+import com.pubbge.liharness.plugins.camera.CameraPlugin;
 import com.pubbge.liharness.plugins.compaction.CompactionPlugin;
 import com.pubbge.liharness.plugins.filesystem.FilesystemPlugin;
 import com.pubbge.liharness.plugins.guardrails.GuardrailsPlugin;
@@ -44,6 +45,7 @@ public final class BuiltinPlugins {
             new SubagentPlugin(),
             new SkillsPlugin(),
             new McpPlugin(),
+            new CameraPlugin(),
             new CompactionPlugin(),
             new BasePromptPlugin(),
             new AgentLoopPlugin());

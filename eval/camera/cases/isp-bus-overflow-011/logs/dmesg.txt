@@ -1,0 +1,44 @@
+[  200.000000] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  200.033100] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  200.066200] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.099300] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  200.132400] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.165500] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.198600] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.231700] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.264800] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.297900] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  200.331000] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.364100] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  200.397200] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  200.430300] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  200.463400] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  200.496500] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.529600] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.562700] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  200.595800] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  200.628900] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  200.662000] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  200.695100] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  200.728200] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  200.761300] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.794400] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  200.827500] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  200.860600] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  200.893700] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  200.926800] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  200.959900] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  200.993000] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  201.026100] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  201.059200] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  201.092300] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  201.125400] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  201.158500] CAM_INFO: CAM-SENSOR: cam_sensor_driver_cmd: 955 CAM_START_DEV Success, sensor_id:0x577,sensor_slave_addr:0x34
+[  201.191600] CAM_INFO: CAM-CPAS: cam_cpas_start: 870 AHB and AXI vote updated
+[  201.224700] CAM_DBG: CAM-ISP: cam_isp_ctx_handle_buf_done: 1211 buf done req 41
+[  201.257800] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  201.290900] CAM_INFO: CAM-CRM: cam_req_mgr_dev_open: 120 CRM open
+[  205.000000] CAM_ERR: CAM-ISP: cam_vfe_bus_ver3_handle_err_irq_bottom_half: 2410 Encountered Error Irq_status0=0x80 Status1=0x0
+[  205.000000] CAM_INFO: CAM-ISP: cam_vfe_camif_lite_print_status: 377 RDI0 bus overflow
+[  205.100000] CAM_INFO: CAM-ISP: cam_vfe_bus_ver3_print_status: 2433 Bus overflow detected on VID DS4 Y
+[  205.400000] CAM_INFO: CAM-ISP: cam_vfe_bus_ver3_print_status: 2433 Bus overflow detected on VID DS4 Y

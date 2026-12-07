@@ -1,0 +1,70 @@
+12-07 16:40:00.000  1200  1662 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 16:40:00.013  1200  1860 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 16:40:00.026  1200  1698 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.039  1200  1764 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 16:40:00.052  1200  1375 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 16:40:00.065  1200  1625 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.078  1200  1489 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 16:40:00.091  1200  1462 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.104  1200  1616 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.117  1200  1509 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.130  1200  1771 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.143  1200  1323 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 16:40:00.156  1200  1859 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 16:40:00.169  1200  1277 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 16:40:00.182  1200  1713 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.195  1200  1764 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.208  1200  1664 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.221  1200  1978 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 16:40:00.234  1200  1638 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.247  1200  1761 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 16:40:00.260  1200  1450 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.273  1200  1379 D SurfaceFlinger: Display 0 HWC layers
+12-07 16:40:00.286  1200  1770 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 16:40:00.299  1200  1527 D SurfaceFlinger: Display 0 HWC layers
+12-07 16:40:00.312  1200  1578 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.325  1200  2029 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.338  1200  1221 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.351  1200  1593 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 16:40:00.364  1200  1964 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 16:40:00.377  1200  1586 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.390  1200  1547 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.403  1200  1711 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 16:40:00.416  1200  1789 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.429  1200  1329 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 16:40:00.442  1200  1295 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.455  1200  1455 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.468  1200  1610 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 16:40:00.481  1200  1643 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.494  1200  2070 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.507  1200  1331 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 16:40:00.520  1200  1636 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 16:40:00.533  1200  1802 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.546  1200  1201 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.559  1200  1601 D SurfaceFlinger: Display 0 HWC layers
+12-07 16:40:00.572  1200  1660 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.585  1200  2002 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.598  1200  1430 D SurfaceFlinger: Display 0 HWC layers
+12-07 16:40:00.611  1200  1356 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 16:40:00.624  1200  2046 D SurfaceFlinger: Display 0 HWC layers
+12-07 16:40:00.637  1200  1288 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 16:40:00.650  1200  1202 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 16:40:00.663  1200  1439 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 16:40:00.676  1200  1861 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 16:40:00.689  1200  1332 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.702  1200  1741 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:00.715  1200  1916 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 16:40:00.728  1200  1302 D SurfaceFlinger: Display 0 HWC layers
+12-07 16:40:00.741  1200  1508 D SurfaceFlinger: Display 0 HWC layers
+12-07 16:40:00.754  1200  1598 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 16:40:00.767  1200  1429 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 16:40:01.000  1200  2010 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x18 in tid 2186 (CamX_DRQ), pid 1200 (provider@2.4-se)
+12-07 16:40:01.100  6001  6617 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 16:40:01.100  6001  6003 F DEBUG   : pid: 1200, tid: 2186, name: CamX_DRQ  >>> /vendor/bin/hw/android.hardware.camera.provider@2.4-service_64 <<<
+12-07 16:40:01.100  6001  6012 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x18
+12-07 16:40:01.200  6001  6552 F DEBUG   : backtrace:
+12-07 16:40:01.200  6001  6310 F DEBUG   :       #00 pc 00000000002f1a3c  /vendor/lib64/hw/camera.qcom.so (CamX::Node::ProcessRequestIdDone(unsigned long)+92)
+12-07 16:40:01.200  6001  6473 F DEBUG   :       #01 pc 00000000002e8810  /vendor/lib64/hw/camera.qcom.so (CamX::Pipeline::NodeRequestIdDone(unsigned long)+140)
+12-07 16:40:01.200  6001  6287 F DEBUG   :       #02 pc 000000000035d0c4  /vendor/lib64/hw/camera.qcom.so (CamX::DeferredRequestQueue::DeferredWorkerCore(CamX::Dependency*)+300)
+12-07 16:40:01.900  1200  1524 E Camera3-Device: processBatchCaptureRequests: Transaction error: Status(EX_TRANSACTION_FAILED): 'DEAD_OBJECT: '
+12-07 16:40:02.000  1200  1861 E Camera3-Device: Camera 0: sendRequestsBatch: RequestThread: Unable to submit capture request 74 to HAL device: Broken pipe (-32)

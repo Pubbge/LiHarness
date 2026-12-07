@@ -3,6 +3,7 @@ import { deleteAttachment, uploadAttachments } from "../api/client";
 import type { ModelsOverview } from "../api/models";
 import { useCurrentSession } from "../state/sessions";
 import { latestContext, totalTokens } from "../state/trace";
+import { AgentPicker } from "./AgentPicker";
 import { EffortPicker } from "./EffortPicker";
 import { Icon } from "./Icon";
 import { ModelPicker } from "./ModelPicker";
@@ -154,6 +155,7 @@ export function Composer({
             addFiles(files);
           }}
         />
+        <AgentPicker />
         <div className="grow" />
         <EffortPicker overview={models} onChange={onModelsChange} />
         <ModelPicker overview={models} onSelect={onSelectModel} onOpenSettings={onOpenSettings} />

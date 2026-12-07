@@ -1,0 +1,41 @@
+12-07 01:00:00.000  1200  1423 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.013  1200  1578 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 01:00:00.026  1200  1345 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.039  1200  1409 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 01:00:00.052  1200  1240 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 01:00:00.065  1200  2035 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 01:00:00.078  1200  2039 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 01:00:00.091  1200  1619 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.104  1200  1390 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.117  1200  1280 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 01:00:00.130  1200  1233 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 01:00:00.143  1200  1762 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 01:00:00.156  1200  1265 I CameraService: CameraService::connect call (PID 5521 "com.android.camera", camera ID 0)
+12-07 01:00:00.169  1200  1304 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 01:00:00.182  1200  1880 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 01:00:00.195  1200  1855 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 01:00:00.208  1200  1869 D SurfaceFlinger: Display 0 HWC layers
+12-07 01:00:00.221  1200  1608 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 01:00:00.234  1200  1620 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 01:00:00.247  1200  1884 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 01:00:00.260  1200  1628 W CamX    : [ WARN][STATS  ] camxafinterface.cpp:207 AFGetParam() Number of unsupported AF Param types 2
+12-07 01:00:00.273  1200  1520 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 01:00:00.286  1200  1625 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.299  1200  1219 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 01:00:00.312  1200  1860 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.325  1200  1601 I CamX    : [ INFO][CORE   ] camxsession.cpp:1810 ProcessCaptureRequest() Submitting request
+12-07 01:00:00.338  1200  1409 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 01:00:00.351  1200  1645 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 01:00:00.364  1200  1634 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 01:00:00.377  1200  2041 D SurfaceFlinger: Display 0 HWC layers
+12-07 01:00:00.390  1200  1616 D SurfaceFlinger: Display 0 HWC layers
+12-07 01:00:00.403  1200  1672 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.416  1200  1334 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 01:00:00.429  1200  1253 I ActivityManager: Start proc 5521:com.android.camera/u0a120 for activity
+12-07 01:00:00.442  1200  1857 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 01:00:00.455  1200  1292 D Camera3-Device: Set real time priority for request queue thread (tid 17199)
+12-07 01:00:00.468  1200  1955 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.481  1200  1350 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 01:00:00.494  1200  1491 I CHIUSECASE: [INFO   ] chxadvancedcamerausecase.cpp:5021 ExecuteCaptureRequest() frame 120
+12-07 01:00:00.507  1200  1734 V CamX    : [ VERB][UTILS  ] camxhashmap.cpp:210 GetInPlace() Key not found
+12-07 01:00:02.000  1200  1376 E CameraProviderManager: Camera provider vendor.qti.camera.provider/default has died

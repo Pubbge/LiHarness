@@ -1,0 +1,6 @@
+category: isp
+module: kernel/cam_isp/vfe_bus
+cause: isp_bus_overflow
+root_cause: 双摄并发时 AXI 带宽投票没有叠加，IFE 写总线溢出
+key_evidence:
+  - "bus overflow|Bus overflow"

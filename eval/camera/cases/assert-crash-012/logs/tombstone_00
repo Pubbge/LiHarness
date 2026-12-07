@@ -1,0 +1,11 @@
+*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+Build fingerprint: 'qcom/kona/kona:13/TKQ1/eng:userdebug/test-keys'
+pid: 1100, tid: 1532, name: chiusecase  >>> /vendor/bin/hw/vendor.qti.camera.provider-service_64 <<<
+signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+Abort message: 'CamX assert: pSession != NULL camxhal3device.cpp:812'
+backtrace:
+      #00 pc 000000000008b3d4  /apex/com.android.runtime/lib64/bionic/libc.so (abort+164)
+      #01 pc 0000000000412c80  /vendor/lib64/hw/camera.qcom.so (CamX::HALDevice::ProcessCaptureRequest(Camera3CaptureRequest*)+512)
+      #02 pc 0000000000098120  /vendor/lib64/libchiusecase.so (ChiAdvancedCameraUsecase::ExecuteCaptureRequest(camera3_capture_request*)+88)
+
+registers:

@@ -1,0 +1,6 @@
+category: sensor
+module: kernel/cam_sensor_module/cam_sensor
+cause: sensor_id_mismatch
+root_cause: 二供模组 sensor 型号不同（id 0x356），sensor 配置里没有加对应的模组
+key_evidence:
+  - "read id: 0x356"
