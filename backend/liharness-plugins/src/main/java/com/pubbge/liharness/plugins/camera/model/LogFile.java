@@ -9,6 +9,7 @@ import java.nio.file.Path;
  * @param path  磁盘上的位置（压缩包里的条目会先解压到分析目录）
  * @param lines 总行数
  * @param bytes 字节数
+ * @param kind  按文件名判断的日志种类
  */
-public record LogFile(String name, Path path, int lines, long bytes) {
+public record LogFile(String name, Path path, int lines, long bytes, LogKind kind) {
 }

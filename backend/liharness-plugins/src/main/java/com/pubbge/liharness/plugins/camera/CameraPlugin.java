@@ -52,7 +52,9 @@ public final class CameraPlugin implements Plugin {
             context.register(DETECTOR, detector);
         }
         var detectors = context.extensions(DETECTOR);
-        CameraAnalyses analyses = new CameraAnalyses(context.dataDirectory().resolve("analyses"), detectors::all);
+        CameraSettings settings = context.config().bind(CameraSettings.class);
+        CameraAnalyses analyses = new CameraAnalyses(context.dataDirectory().resolve("analyses"), detectors::all,
+            settings.filter());
         analyses.cleanStale();
         context.onDispose(analyses::clear);
         context.provide(CameraAnalyses.class, analyses);

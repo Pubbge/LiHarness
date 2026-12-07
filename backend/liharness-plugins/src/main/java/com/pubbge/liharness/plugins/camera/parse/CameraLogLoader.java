@@ -5,6 +5,7 @@ import com.pubbge.liharness.plugins.camera.model.CameraLog;
 import com.pubbge.liharness.plugins.camera.model.Layer;
 import com.pubbge.liharness.plugins.camera.model.Level;
 import com.pubbge.liharness.plugins.camera.model.LogFile;
+import com.pubbge.liharness.plugins.camera.model.LogKind;
 import com.pubbge.liharness.plugins.camera.model.LogRef;
 import com.pubbge.liharness.plugins.camera.model.Tombstone;
 import java.io.BufferedReader;
@@ -18,11 +19,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -31,6 +34,10 @@ import java.util.zip.ZipInputStream;
  *
  * <p>只有 camera 相关、且有意义的行（命中信号，或者级别在 WARN 以上）进入领域模型，原文留在磁盘上。
  * 这样几百 MB 的 bugreport 也只占很少的内存，原文由工具按行号读取。
+ *
+ * <p>挑文件的规则（{@link LogFileFilter}）：直接给出的文件一律读取；目录和压缩包里只读文件名匹配规则的
+ * （默认 cam_ 开头的 camera log、main_ 开头的 main log、kernel/dmesg、tombstone、bugreport），
+ * 一个都没匹配上时退回读取全部文本文件。.gz 会先解压。读取顺序按种类、再按文件名的自然顺序。
  */
 public final class CameraLogLoader {
 
@@ -51,16 +58,35 @@ public final class CameraLogLoader {
      * @param workDir 解压压缩包用的目录，归本次分析所有
      */
     public static CameraLog load(List<Path> inputs, Path workDir) throws IOException {
+        return load(inputs, workDir, LogFileFilter.defaultFilter());
+    }
+
+    public static CameraLog load(List<Path> inputs, Path workDir, LogFileFilter filter) throws IOException {
         Map<String, Path> files = new LinkedHashMap<>();
         for (Path input : inputs) {
-            collect(input, workDir, files);
+            if (Files.isRegularFile(input) && !isArchive(input.getFileName().toString())) {
+                addFile(input.getFileName().toString(), input, workDir, files);
+                continue;
+            }
+            // 目录或压缩包：先全部收集，再按文件名挑选
+            Map<String, Path> found = new LinkedHashMap<>();
+            collect(input, workDir, found);
+            Map<String, Path> picked = new LinkedHashMap<>();
+            found.forEach((name, path) -> {
+                if (filter.classify(name) != LogKind.OTHER) {
+                    picked.put(name, path);
+                }
+            });
+            (picked.isEmpty() ? found : picked).forEach((name, path) -> files.put(unique(name, files), path));
         }
+        List<String> order = new ArrayList<>(files.keySet());
+        order.sort(Comparator.comparing((String name) -> filter.classify(name)).thenComparing(LogFileFilter.NATURAL));
         List<LogFile> logFiles = new ArrayList<>();
         List<CamEvent> events = new ArrayList<>();
         List<Tombstone> tombstones = new ArrayList<>();
         long[] seq = {0};
-        for (Map.Entry<String, Path> file : files.entrySet()) {
-            logFiles.add(parseFile(file.getKey(), file.getValue(), events, tombstones, seq));
+        for (String name : order) {
+            logFiles.add(parseFile(name, files.get(name), filter.classify(name), events, tombstones, seq));
         }
         return new CameraLog(logFiles, events, tombstones);
     }
@@ -80,9 +106,25 @@ public final class CameraLogLoader {
         }
     }
 
+    private static boolean isArchive(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".zip");
+    }
+
     private static void addFile(String name, Path file, Path workDir, Map<String, Path> out) throws IOException {
-        if (name.toLowerCase(Locale.ROOT).endsWith(".zip")) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".zip")) {
             unzip(name, file, workDir, out);
+        } else if (lower.endsWith(".gz")) {
+            Path target = workDir.resolve(safe(name.substring(0, name.length() - 3)));
+            Files.createDirectories(target.getParent());
+            try (InputStream raw = new GZIPInputStream(Files.newInputStream(file));
+                    InputStream in = new LimitedInputStream(raw, MAX_ENTRY_BYTES)) {
+                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (isText(target)) {
+                out.put(unique(name.substring(0, name.length() - 3), out), target);
+            }
         } else if (isText(file)) {
             out.put(unique(name, out), file);
         }
@@ -120,8 +162,8 @@ public final class CameraLogLoader {
         }
     }
 
-    private static LogFile parseFile(String name, Path path, List<CamEvent> events, List<Tombstone> tombstones,
-            long[] seq) throws IOException {
+    private static LogFile parseFile(String name, Path path, LogKind kind, List<CamEvent> events,
+            List<Tombstone> tombstones, long[] seq) throws IOException {
         TombstoneParser crashes = new TombstoneParser();
         int lineNo = 0;
         try (BufferedReader reader = reader(path)) {
@@ -145,7 +187,7 @@ public final class CameraLogLoader {
             }
         }
         tombstones.addAll(crashes.finish());
-        return new LogFile(name, path, lineNo, Files.size(path));
+        return new LogFile(name, path, lineNo, Files.size(path), kind);
     }
 
     /**

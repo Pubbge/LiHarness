@@ -5,6 +5,7 @@ import com.pubbge.liharness.plugins.camera.detect.Diagnoser;
 import com.pubbge.liharness.plugins.camera.detect.Diagnosis;
 import com.pubbge.liharness.plugins.camera.model.CameraLog;
 import com.pubbge.liharness.plugins.camera.parse.CameraLogLoader;
+import com.pubbge.liharness.plugins.camera.parse.LogFileFilter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,18 +36,20 @@ public final class CameraAnalyses {
 
     private final Path root;
     private final Supplier<List<? extends Detector>> detectors;
+    private final LogFileFilter filter;
     private final Map<String, Analysis> cache = new LinkedHashMap<>();
 
-    CameraAnalyses(Path root, Supplier<List<? extends Detector>> detectors) {
+    CameraAnalyses(Path root, Supplier<List<? extends Detector>> detectors, LogFileFilter filter) {
         this.root = root;
         this.detectors = detectors;
+        this.filter = filter;
     }
 
     /** 解析并诊断一组日志。 */
     public Analysis analyze(List<Path> inputs) throws IOException {
         String id = UUID.randomUUID().toString().substring(0, 8);
         Path directory = Files.createDirectories(root.resolve(id));
-        CameraLog log = CameraLogLoader.load(inputs, directory);
+        CameraLog log = CameraLogLoader.load(inputs, directory, filter);
         Diagnosis diagnosis = Diagnoser.diagnose(log, detectors.get());
         Analysis analysis = new Analysis(id, List.copyOf(inputs), log, diagnosis, directory);
         synchronized (cache) {

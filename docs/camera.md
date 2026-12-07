@@ -13,6 +13,27 @@
 
 模型能用的工具都是领域查询：`camera_analyze`、`camera_findings`、`camera_timeline`、`camera_search`、`camera_context`。默认的通用助手也能用它们。
 
+## 挑哪些日志文件
+
+直接上传或写明路径的文件一律读取。给的是目录或压缩包时，按文件名挑（不区分大小写，`*` 匹配任意字符）：
+
+| 种类 | 默认规则 |
+|---|---|
+| camera log | `cam_*`、`camera_*` |
+| main log | `main_*`、`logcat*` |
+| kernel log | `kernel*`、`kmsg*`、`last_kmsg*`、`dmesg*` |
+| tombstone | `tombstone*` |
+| bugreport | `bugreport*` |
+
+一个都没匹配上时退回读取全部文本文件。`.gz` 会先解压；同一种类按文件名的自然顺序读（`main_log.2` 在 `main_log.10` 前面）。文件名只决定读不读，每一行仍按内容识别格式，所以 camera log 里混着内核日志也没关系。项目命名不同时在 `settings.yaml` 里改，只写要改的种类：
+
+```yaml
+plugins:
+  camera:
+    logFiles:
+      kernel: [kernel_log*, kmsg*]
+```
+
 ## 怎么用
 
 输入框左下角把 Agent 切到 **camera**，上传日志（logcat、dmesg、tombstone 或 bugreport.zip，可以多个），写一句现象，发送。模型不可用时直接输出检测器的结论。

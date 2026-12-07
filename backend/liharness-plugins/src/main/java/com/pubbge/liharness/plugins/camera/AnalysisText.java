@@ -39,7 +39,8 @@ public final class AnalysisText {
         StringBuilder out = new StringBuilder();
         out.append("analysis_id: ").append(analysis.id()).append("\n\n日志文件：\n");
         for (LogFile file : log.files()) {
-            out.append("- ").append(file.name()).append("（").append(file.lines()).append(" 行）\n");
+            out.append("- ").append(file.name()).append("（").append(file.kind().label()).append("，")
+                .append(file.lines()).append(" 行）\n");
         }
         out.append("\n识别出的 camera 事件：").append(log.events().size()).append(" 条；按层：").append(log.layerCounts()).append('\n');
         Map<String, Integer> signals = log.signalCounts();
