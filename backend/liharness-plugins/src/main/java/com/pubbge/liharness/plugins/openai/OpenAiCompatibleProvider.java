@@ -75,7 +75,8 @@ final class OpenAiCompatibleProvider implements ModelProvider {
         if (!settings.models().contains(model)) {
             throw new ConfigurationException(displayName() + " 下没有模型 " + model);
         }
-        return new OpenAiChatModel(http, endpoint(), apiKey().orElse(null), model, reasoningEffort, idleWatch);
+        return new OpenAiChatModel(http, endpoint(), apiKey().orElse(null), model, settings.supportsImages(model),
+            reasoningEffort, idleWatch);
     }
 
     /** API Key：先找凭据文件，再找环境变量。 */

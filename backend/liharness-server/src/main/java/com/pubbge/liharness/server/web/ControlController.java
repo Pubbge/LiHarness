@@ -110,52 +110,114 @@ class ControlController {
     /**
      * 添加或替换一台 MCP 服务器，随后插件重新连接全部服务器。
      *
-     * <p>有 args 时 command 是程序本身，参数逐个传入、不经过 shell，路径里有空格也没关系；没有 args 时按空白拆分 command。
-     * 参数开头的 {@code ~} 展开为用户主目录。环境变量的值保存到凭据文件，配置里只写 {@code ${credential:...}} 占位符。
+     * <p>type 为 stdio（默认）时：有 args 时 command 是程序本身，参数逐个传入、不经过 shell，路径里有空格也没关系；
+     * 没有 args 时按空白拆分 command。参数开头的 {@code ~} 展开为用户主目录。
+     * type 为 http 或 sse 时只需要 url，可选 headers。
+     * 环境变量和请求头的值保存到凭据文件，配置里只写 {@code ${credential:...}} 占位符。
      */
     @PutMapping("/api/mcp/servers/{id}")
     ResponseEntity<Void> saveMcpServer(@PathVariable String id, @RequestBody McpServer request) {
         if (!id.matches("[A-Za-z0-9_-]+")) {
             throw new BadRequestException("服务器 id 只能包含字母、数字、短横线和下划线");
         }
-        if (request.command() == null || request.command().isBlank()) {
-            throw new BadRequestException("请填写启动命令");
-        }
-        List<String> args = request.args() == null ? List.of() : request.args().stream().map(ControlController::expandHome).toList();
-        Map<String, String> env = new LinkedHashMap<>();
-        if (request.env() != null) {
-            for (Map.Entry<String, String> variable : request.env().entrySet()) {
-                String name = variable.getKey();
-                if (name == null || !name.matches("[A-Za-z_][A-Za-z0-9_]*")) {
-                    throw new BadRequestException("环境变量名只能包含字母、数字和下划线：" + name);
+        String type = request.type() == null || request.type().isBlank() ? "stdio" : request.type().strip();
+        Map<String, Object> server = new LinkedHashMap<>();
+        server.put("id", id);
+        switch (type) {
+            case "stdio" -> {
+                if (request.command() == null || request.command().isBlank()) {
+                    throw new BadRequestException("请填写启动命令");
                 }
-                if (variable.getValue() == null || variable.getValue().isBlank()) {
-                    continue;
+                List<String> args = request.args() == null ? List.of()
+                    : request.args().stream().map(ControlController::expandHome).toList();
+                Map<String, String> env = secrets(id, "", request.env(), "[A-Za-z_][A-Za-z0-9_]*", "环境变量名只能包含字母、数字和下划线：");
+                server.put("command", expandHome(request.command().strip()));
+                if (!args.isEmpty()) {
+                    server.put("args", args);
                 }
-                String key = "mcp." + id + "." + name;
-                harness.credentials().save(key, variable.getValue().strip());
-                env.put(name, "${credential:" + key + "}");
+                if (!env.isEmpty()) {
+                    server.put("env", env);
+                }
             }
+            case "http", "sse" -> {
+                String url = request.url() == null ? "" : request.url().strip();
+                if (!url.matches("(?i)https?://\\S+")) {
+                    throw new BadRequestException("请填写以 http:// 或 https:// 开头的服务器地址");
+                }
+                Map<String, String> headers = secrets(id, "header.", request.headers(), "[A-Za-z0-9!#$%&'*+.^_`|~-]+", "请求头名称不合法：");
+                server.put("type", type);
+                server.put("url", url);
+                if (!headers.isEmpty()) {
+                    server.put("headers", headers);
+                }
+            }
+            default -> throw new BadRequestException("不支持的传输方式：" + type + "（可选 stdio、http、sse）");
         }
         editor.update(McpPlugin.ID, config -> {
             List<Map<String, Object>> servers = servers(config);
+            servers.stream().filter(s -> id.equals(s.get("id"))).findFirst().ifPresent(old -> forgetSecrets(old, server));
             servers.removeIf(s -> id.equals(s.get("id")));
-            Map<String, Object> server = new LinkedHashMap<>();
-            server.put("id", id);
-            server.put("command", expandHome(request.command().strip()));
-            if (!args.isEmpty()) {
-                server.put("args", args);
-            }
-            if (!env.isEmpty()) {
-                server.put("env", env);
-            }
             servers.add(server);
             config.put("servers", servers);
         });
         return ResponseEntity.noContent().build();
     }
 
-    /** 删除一台 MCP 服务器，连同它保存在凭据文件里的环境变量。 */
+    /** 断开并重新连接全部 MCP 服务器，例如远程服务器重启之后、本机进程意外退出之后。 */
+    @PostMapping("/api/mcp/reconnect")
+    ResponseEntity<Void> reconnectMcp() {
+        harness.plugins().disable(McpPlugin.ID);
+        harness.plugins().enable(McpPlugin.ID);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 把环境变量或请求头的值存进凭据文件，返回只含占位符的映射。值为空的项跳过。
+     *
+     * @param prefix 凭据键在服务器 id 之后的前缀，环境变量为空，请求头为 {@code header.}
+     */
+    private Map<String, String> secrets(String id, String prefix, Map<String, String> values, String namePattern, String nameError) {
+        Map<String, String> placeholders = new LinkedHashMap<>();
+        if (values == null) {
+            return placeholders;
+        }
+        for (Map.Entry<String, String> item : values.entrySet()) {
+            String name = item.getKey() == null ? "" : item.getKey().strip();
+            if (!name.matches(namePattern)) {
+                throw new BadRequestException(nameError + name);
+            }
+            if (item.getValue() == null || item.getValue().isBlank()) {
+                continue;
+            }
+            String key = "mcp." + id + "." + prefix + name;
+            harness.credentials().save(key, item.getValue().strip());
+            placeholders.put(name, "${credential:" + key + "}");
+        }
+        return placeholders;
+    }
+
+    /** 替换一台服务器时，删掉旧配置里引用、新配置不再引用的凭据。 */
+    private void forgetSecrets(Map<String, Object> old, Map<String, Object> replacement) {
+        Set<String> kept = credentialKeys(replacement);
+        credentialKeys(old).stream().filter(key -> !kept.contains(key)).forEach(harness.credentials()::remove);
+    }
+
+    private static Set<String> credentialKeys(Map<String, Object> server) {
+        Set<String> keys = new LinkedHashSet<>();
+        for (String field : List.of("env", "headers")) {
+            if (server.get(field) instanceof Map<?, ?> values) {
+                for (Object value : values.values()) {
+                    Matcher matcher = CREDENTIAL.matcher(String.valueOf(value));
+                    if (matcher.matches()) {
+                        keys.add(matcher.group(1));
+                    }
+                }
+            }
+        }
+        return keys;
+    }
+
+    /** 删除一台 MCP 服务器，连同它保存在凭据文件里的环境变量和请求头。 */
     @DeleteMapping("/api/mcp/servers/{id}")
     ResponseEntity<Void> deleteMcpServer(@PathVariable String id) {
         editor.update(McpPlugin.ID, config -> {
@@ -164,14 +226,7 @@ class ControlController {
                 if (!id.equals(s.get("id"))) {
                     return false;
                 }
-                if (s.get("env") instanceof Map<?, ?> env) {
-                    for (Object value : env.values()) {
-                        Matcher matcher = CREDENTIAL.matcher(String.valueOf(value));
-                        if (matcher.matches()) {
-                            harness.credentials().remove(matcher.group(1));
-                        }
-                    }
-                }
+                credentialKeys(s).forEach(harness.credentials()::remove);
                 return true;
             });
             config.put("servers", servers);
@@ -218,10 +273,14 @@ class ControlController {
     }
 
     /**
-     * @param command 启动命令；args 为空时按空白拆分
-     * @param args    参数，可以为空
-     * @param env     环境变量，值会保存到凭据文件，可以为空
+     * @param type    传输方式：stdio（默认）、http、sse
+     * @param command stdio：启动命令；args 为空时按空白拆分
+     * @param args    stdio：参数，可以为空
+     * @param env     stdio：环境变量，值会保存到凭据文件，可以为空
+     * @param url     http / sse：服务器地址
+     * @param headers http / sse：请求头，值会保存到凭据文件，可以为空
      */
-    record McpServer(String command, List<String> args, Map<String, String> env) {
+    record McpServer(String type, String command, List<String> args, Map<String, String> env, String url,
+            Map<String, String> headers) {
     }
 }

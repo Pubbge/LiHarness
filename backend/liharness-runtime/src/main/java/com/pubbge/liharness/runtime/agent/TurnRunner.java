@@ -5,6 +5,7 @@ import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.guard.ContentGuard;
 import com.pubbge.liharness.kernel.ConfigurationException;
 import com.pubbge.liharness.kernel.Extensions;
+import com.pubbge.liharness.llm.Attachment;
 import com.pubbge.liharness.session.Session;
 import com.pubbge.liharness.session.Sessions;
 import com.pubbge.liharness.session.TurnOutcome;
@@ -46,6 +47,17 @@ public final class TurnRunner implements AutoCloseable {
      * @throws IllegalStateException    该会话已有进行中的回合
      */
     public RunningTurn start(String sessionId, String agentName, String input) {
+        return start(sessionId, agentName, input, List.of());
+    }
+
+    /**
+     * 发起回合，输入附带上传的文件。
+     *
+     * @throws IllegalArgumentException 会话或 Agent 不存在
+     * @throws ConfigurationException   Agent 依赖的其他 Agent 不存在，消息会列出缺少的名字
+     * @throws IllegalStateException    该会话已有进行中的回合
+     */
+    public RunningTurn start(String sessionId, String agentName, String input, List<Attachment> attachments) {
         Session session = sessions.find(sessionId)
             .orElseThrow(() -> new IllegalArgumentException("没有 id 为 " + sessionId + " 的会话"));
         Agent agent = agents.find(agentName)
@@ -61,7 +73,7 @@ public final class TurnRunner implements AutoCloseable {
         }
         byTurn.put(turn.turnId(), turn);
         try {
-            executor.execute(() -> run(session, agent, turn, input));
+            executor.execute(() -> run(session, agent, turn, input, attachments));
         } catch (RuntimeException e) {
             release(turn);
             throw e;
@@ -105,10 +117,10 @@ public final class TurnRunner implements AutoCloseable {
         }
     }
 
-    private void run(Session session, Agent agent, RunningTurn turn, String input) {
+    private void run(Session session, Agent agent, RunningTurn turn, String input, List<Attachment> attachments) {
         TurnOutcome outcome = TurnOutcome.FAILED;
         try {
-            outcome = execution.execute(session, agent, turn.turnId(), input, turn.cancel(), true).outcome();
+            outcome = execution.execute(session, agent, turn.turnId(), input, attachments, turn.cancel(), true).outcome();
         } finally {
             release(turn);
             turn.outcome().complete(outcome);

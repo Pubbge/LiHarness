@@ -58,7 +58,7 @@ export function buildTrace(entries: Entry[], liveTools: LiveTool[] = []): Trace 
     const e = entry.event;
     switch (e.type) {
       case "UserMessage":
-        steps.push({ from: 0, to: 1, label: `输入：${snippet(e.text)}`, kind: "call" });
+        steps.push({ from: 0, to: 1, label: `输入：${snippet(e.text || (e.attachments ?? []).map((a) => a.name).join("、"))}`, kind: "call" });
         break;
       case "GuardBlocked":
         if (e.stage === "INPUT") {

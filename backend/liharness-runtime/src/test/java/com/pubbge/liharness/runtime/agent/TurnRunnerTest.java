@@ -63,7 +63,7 @@ class TurnRunnerTest {
         assertEquals(TurnOutcome.COMPLETED, outcome);
         List<SessionEvent> events = events(session);
         assertTrue(events.get(0) instanceof SessionEvent.TurnStarted);
-        assertEquals(new SessionEvent.UserMessage("你好"), events.get(1));
+        assertEquals(new SessionEvent.UserMessage("你好", List.of()), events.get(1));
         assertEquals("收到：你好", ((SessionEvent.AssistantMessage) events.get(2)).text());
         assertTrue(events.get(3) instanceof SessionEvent.TurnFinished);
     }

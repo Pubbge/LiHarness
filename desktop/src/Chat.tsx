@@ -5,6 +5,7 @@ import { Composer } from "./components/Composer";
 import { Icon, Logo } from "./components/Icon";
 import { Markdown } from "./components/Markdown";
 import { ToolCard } from "./components/ToolCard";
+import { fileBadge, formatSize } from "./components/attachments";
 import { TraceView } from "./observe/TraceView";
 import { useCurrentSession, useSessions } from "./state/sessions";
 import type { AssistantItem, CompactedItem, Part } from "./state/transcript";
@@ -94,7 +95,18 @@ export function Chat({
             {transcript.items.map((item, i) =>
               item.kind === "user" ? (
                 <div key={i} className="msg-user">
-                  <div className="bubble">{item.text}</div>
+                  {item.attachments.length > 0 && (
+                    <div className="msg-attachments">
+                      {item.attachments.map((a) => (
+                        <span key={a.id} className="attach-chip ready" title={a.path ?? a.name}>
+                          <span className="attach-badge">{fileBadge(a.name)}</span>
+                          <span className="attach-name">{a.name}</span>
+                          <span className="attach-meta">{formatSize(a.size)}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {item.text && <div className="bubble">{item.text}</div>}
                 </div>
               ) : item.kind === "compacted" ? (
                 <CompactionBanner key={i} item={item} />
@@ -116,7 +128,7 @@ export function Chat({
         <Composer
           busy={busy}
           models={models}
-          onSend={(t) => void send(t)}
+          onSend={(t, attachments) => void send(t, attachments)}
           onStop={() => void stop()}
           onModelsChange={onModelsChange}
           onSelectModel={onSelectModel}

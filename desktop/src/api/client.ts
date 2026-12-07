@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 // 能访问哪些地址由 capabilities/default.json 里的白名单决定（只允许 127.0.0.1）。
 import { fetch } from "@tauri-apps/plugin-http";
 import { readSse } from "./sse";
-import type { AgentView, BackendInfo, BackendStatus, Entry, LiveUpdate, McpServerForm, PluginStatus, SessionEvent, SessionView, StateView } from "./types";
+import type { AgentView, AttachmentInfo, BackendInfo, BackendStatus, Entry, LiveUpdate, McpServerForm, PluginStatus, SessionEvent, SessionView, StateView } from "./types";
 
 /** 向 Rust 查询后端的地址和令牌 */
 async function backend(): Promise<BackendInfo> {
@@ -55,8 +55,17 @@ export const deleteAllSessions = () => call<void>("/api/sessions", { method: "DE
 export const renameSession = (id: string, title: string) => call<SessionView>(`/api/sessions/${id}`, json("PATCH", { title }));
 export const clearSession = (id: string) => call<void>(`/api/sessions/${id}/clear`, { method: "POST" });
 
-export const startTurn = (sessionId: string, input: string, agent?: string) =>
-  call<{ turnId: string }>(`/api/sessions/${sessionId}/turns`, json("POST", { input, agent }));
+export const startTurn = (sessionId: string, input: string, agent?: string, attachments?: string[]) =>
+  call<{ turnId: string }>(`/api/sessions/${sessionId}/turns`, json("POST", { input, agent, attachments }));
+
+/** 上传聊天附件，返回的 id 在发消息时引用 */
+export async function uploadAttachments(files: File[]): Promise<AttachmentInfo[]> {
+  const form = new FormData();
+  files.forEach((f) => form.append("file", f, f.name));
+  return call<AttachmentInfo[]>("/api/attachments", { method: "POST", body: form });
+}
+/** 删除还没发出去的附件 */
+export const deleteAttachment = (id: string) => call<void>(`/api/attachments/${id}`, { method: "DELETE" });
 export const cancelTurn = (turnId: string) => call<void>(`/api/turns/${turnId}`, { method: "DELETE" });
 
 /** 后端推送的会话记录的原始形态：事件字段放在 event 里，类型名单独放在 type 里 */
@@ -99,6 +108,19 @@ export const decideApproval = (requestId: string, approved: boolean, trustSessio
 /** 添加或替换一台 MCP 服务器。env 的值保存在凭据文件里，不会写进 settings.yaml */
 export const saveMcpServer = (id: string, form: McpServerForm) => call<void>(`/api/mcp/servers/${encodeURIComponent(id)}`, json("PUT", form));
 export const deleteMcpServer = (id: string) => call<void>(`/api/mcp/servers/${encodeURIComponent(id)}`, { method: "DELETE" });
+/** 断开并重新连接全部 MCP 服务器 */
+export const reconnectMcp = () => call<void>("/api/mcp/reconnect", { method: "POST" });
+
+// ---------------- 技能 ----------------
+
+/** 上传技能：SKILL.md、<名字>.md 或含 SKILL.md 的 zip，返回装好的技能名 */
+export async function uploadSkills(files: File[]): Promise<string[]> {
+  const form = new FormData();
+  files.forEach((f) => form.append("file", f, f.name));
+  const result = await call<{ installed: string[] }>("/api/skills", { method: "POST", body: form });
+  return result.installed;
+}
+export const deleteSkill = (name: string) => call<void>(`/api/skills/${encodeURIComponent(name)}`, { method: "DELETE" });
 
 // ---------------- 插件 ----------------
 

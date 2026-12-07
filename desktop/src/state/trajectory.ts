@@ -103,9 +103,14 @@ export function buildTrajectory(entries: Entry[], now = Date.now()): Trajectory 
         turns.push(current);
         inputStart = at;
         break;
-      case "UserMessage":
-        add({ ...base, kind: "USER", text: snippet(e.text), detail: e.text });
+      case "UserMessage": {
+        const files = e.attachments ?? [];
+        const names = files.map((f) => f.name).join("、");
+        const text = files.length > 0 ? `${e.text}${e.text ? " " : ""}[附件：${names}]` : e.text;
+        const detail = files.length > 0 ? `${e.text}\n\n附件：\n${files.map((f) => f.path ?? f.name).join("\n")}` : e.text;
+        add({ ...base, kind: "USER", text: snippet(text), detail });
         break;
+      }
       case "GuardBlocked":
         add({ ...base, kind: "GUARD", text: `${stageText(e.stage)}拦截：${snippet(e.reason, 60)}`, detail: `${e.subject}\n${e.reason}`, tone: "bad" });
         if (e.stage === "INPUT" && inputStart !== null) {

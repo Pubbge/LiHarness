@@ -30,12 +30,15 @@ export type ContextUsage = {
   toolResults: ContextPart;
 };
 
+/** 聊天附件。path 是文件在本机的位置，只在会话记录里出现，上传接口不返回 */
+export type AttachmentInfo = { id: string; name: string; mediaType: string; size: number; path?: string };
+
 export type TurnOutcome = "COMPLETED" | "CANCELLED" | "FAILED" | "BLOCKED" | "MAX_STEPS" | "MAX_TOKENS";
 
 /** 会话事件。type 是后端 record 的类名 */
 export type SessionEvent =
   | { type: "TurnStarted"; turnId: string; agent: string }
-  | { type: "UserMessage"; text: string }
+  | { type: "UserMessage"; text: string; attachments?: AttachmentInfo[] }
   | { type: "SkillActivated"; name: string; characters: number }
   | { type: "ModelCalled"; step: number; model: string; context: ContextUsage }
   | { type: "AssistantMessage"; text: string; reasoning: string; toolCalls: ToolCall[]; usage: TokenUsage | null; model: string | null }
@@ -67,12 +70,13 @@ export type SessionView = { id: string; title: string; createdAt: string; update
 export type Panels = {
   memory?: Record<string, string>;
   todo?: { text: string; done: boolean }[];
-  skills?: { name: string; description: string; triggers: string[]; active: boolean }[];
+  /** resources：技能目录里 SKILL.md 以外的附带文件 */
+  skills?: { name: string; description: string; triggers: string[]; active: boolean; resources?: string[] }[];
   guardrails?: { maxInputLength: number; sensitiveWords: string[]; disabledTools: string[]; approvalTimeoutSeconds: number; trusted: boolean };
   tools?: { name: string; description: string; enabled: boolean }[];
   compaction?: { threshold: number; keepRecent: number; messages: number; last: Extract<SessionEvent, { type: "Compacted" }> | null };
   /** demoCommand：启动随应用附带的演示 MCP 服务器的完整命令 */
-  mcp?: { servers: { id: string; command: string; connected: boolean; serverName?: string; error?: string; tools: string[] }[]; demoCommand: string };
+  mcp?: { servers: McpServerStatus[]; demoCommand: string };
 };
 
 export type StateView = { panels: Panels; runningTurnId: string | null };
@@ -82,5 +86,26 @@ export type AgentView = { name: string; description: string; missingDependencies
 /** 插件的状态，对应后端的 PluginStatus */
 export type PluginStatus = { id: string; description: string; state: "WAITING" | "ACTIVE" | "FAILED" | "DISABLED"; error: string | null };
 
-/** 添加 MCP 服务器的表单：启动命令、参数（不经过 shell，路径里有空格也没关系）、环境变量 */
-export type McpServerForm = { command: string; args: string[]; env: Record<string, string> };
+/** MCP 传输方式：本机进程、Streamable HTTP、旧版 HTTP + SSE */
+export type McpTransport = "stdio" | "http" | "sse";
+
+/** 一台 MCP 服务器的连接状态。command 是本机进程的启动命令，远程服务器则是 URL */
+export type McpServerStatus = {
+  id: string;
+  transport: McpTransport | "";
+  command: string;
+  connected: boolean;
+  serverName?: string;
+  error?: string;
+  tools: string[];
+};
+
+/**
+ * 添加 MCP 服务器的表单。
+ * - stdio：启动命令、参数（不经过 shell，路径里有空格也没关系）、环境变量；
+ * - http / sse：服务器地址和请求头。
+ * 环境变量和请求头的值保存在凭据文件里，不会写进 settings.yaml。
+ */
+export type McpServerForm =
+  | { type: "stdio"; command: string; args: string[]; env: Record<string, string> }
+  | { type: "http" | "sse"; url: string; headers: Record<string, string> };

@@ -5,6 +5,10 @@ spring:
     banner-mode: off
   lifecycle:
     timeout-per-shutdown-phase: 5s
+  servlet:
+    multipart:
+      max-file-size: 50MB       # 技能压缩包、聊天附件的单个文件上限
+      max-request-size: 100MB   # 一次上传多个文件的合计上限
   mvc:
     async:
       request-timeout: -1       # SSE 连接不设超时，由心跳检测断开

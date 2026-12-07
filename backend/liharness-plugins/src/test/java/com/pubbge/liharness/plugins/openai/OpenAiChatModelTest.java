@@ -104,7 +104,7 @@ class OpenAiChatModelTest {
 
     private OpenAiChatModel model(String effort) {
         URI endpoint = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/v1/chat/completions");
-        return new OpenAiChatModel(HttpClient.newHttpClient(), endpoint, "k", "m", effort, idleWatch);
+        return new OpenAiChatModel(HttpClient.newHttpClient(), endpoint, "k", "m", false, effort, idleWatch);
     }
 
     private static ChatRequest request() {

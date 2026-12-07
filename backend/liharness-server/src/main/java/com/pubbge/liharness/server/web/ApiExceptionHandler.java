@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** 把内核抛出的异常映射成 HTTP 状态码，响应体为 {@code {"message": "..."}}，前端原样展示。 */
 @RestControllerAdvice
@@ -39,6 +40,12 @@ class ApiExceptionHandler {
     @ExceptionHandler(ChatException.class)
     ResponseEntity<Map<String, String>> model(ChatException e) {
         return body(HttpStatus.BAD_GATEWAY, e.getMessage());
+    }
+
+    /** 上传的文件超过 application.yaml 里 spring.servlet.multipart 的上限。 */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<Map<String, String>> tooLarge(MaxUploadSizeExceededException e) {
+        return body(HttpStatus.PAYLOAD_TOO_LARGE, "文件太大：单个文件不能超过 50 MB，一次上传合计不能超过 100 MB");
     }
 
     private static ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {

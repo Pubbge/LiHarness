@@ -76,7 +76,7 @@ final class EventSourcedSession implements Session {
             if (entry.event() instanceof SessionEvent.Renamed renamed) {
                 title = renamed.title();
             } else if (firstInput == null && entry.event() instanceof SessionEvent.UserMessage user) {
-                firstInput = user.text();
+                firstInput = user.text().isBlank() && !user.attachments().isEmpty() ? user.attachments().get(0).name() : user.text();
             }
         }
         if (title == null) {

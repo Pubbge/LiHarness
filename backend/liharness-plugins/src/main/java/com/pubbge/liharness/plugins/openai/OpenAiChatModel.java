@@ -33,15 +33,20 @@ final class OpenAiChatModel implements ChatModel {
     private final URI endpoint;
     private final String apiKey;
     private final String model;
+    private final boolean vision;
     private final String reasoningEffort;
     private final IdleWatch idleWatch;
 
-    OpenAiChatModel(HttpClient http, URI endpoint, String apiKey, String model, String reasoningEffort,
+    /**
+     * @param vision 模型能否看图；不能时用户上传的图片不放进请求
+     */
+    OpenAiChatModel(HttpClient http, URI endpoint, String apiKey, String model, boolean vision, String reasoningEffort,
             IdleWatch idleWatch) {
         this.http = http;
         this.endpoint = endpoint;
         this.apiKey = apiKey;
         this.model = model;
+        this.vision = vision;
         this.reasoningEffort = reasoningEffort;
         this.idleWatch = idleWatch;
     }
@@ -52,7 +57,7 @@ final class OpenAiChatModel implements ChatModel {
             .timeout(RESPONSE_TIMEOUT)
             .header("Content-Type", "application/json")
             .header("Accept", "text/event-stream")
-            .POST(HttpRequest.BodyPublishers.ofString(OpenAiRequests.body(model, request, reasoningEffort)));
+            .POST(HttpRequest.BodyPublishers.ofString(OpenAiRequests.body(model, request, reasoningEffort, vision)));
         if (apiKey != null) {
             builder.header("Authorization", "Bearer " + apiKey);
         }

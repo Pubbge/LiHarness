@@ -207,3 +207,61 @@
 .toggle input:disabled + span {
   opacity: 0.5;
 }
+
+.transport-tag {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+/* ---------- 技能上传 ---------- */
+
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border: 1.5px dashed var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.drop-zone:hover,
+.drop-zone.over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.drop-zone.disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.drop-zone span {
+  max-width: 560px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.card .banner {
+  margin-top: 10px;
+}
+.banner.ok {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.skill-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn.small {
+  padding: 3px 10px;
+  font-size: 12px;
+}
