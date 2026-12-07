@@ -80,7 +80,7 @@ final class SessionAgentRun implements AgentRun {
         cancel.throwIfCancelled();
         Session child = execution.sessions.createChild(session.info().id());
         session.append(new SessionEvent.DelegationStarted(child.info().id(), agentName, task), agent);
-        TurnExecution.Result result = execution.execute(child, target, UUID.randomUUID().toString(), task,
+        TurnExecution.Result result = execution.execute(child, target, UUID.randomUUID().toString(), task, List.of(),
             cancel.child(), false);
         session.append(new SessionEvent.DelegationFinished(child.info().id(), result.outcome()), agent);
         cancel.throwIfCancelled();

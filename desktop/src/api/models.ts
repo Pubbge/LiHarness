@@ -12,6 +12,8 @@ export type ProviderView = {
   /** 拼在 baseUrl 之后的路径，默认 /chat/completions */
   endpoint: string | null;
   models: string[];
+  /** models 中能看图的模型：上传的图片只发给它们 */
+  visionModels: string[];
   keySource: KeySource;
   requiresKey: boolean;
   /** 内置服务商（如 Mock）不能编辑 */
@@ -41,6 +43,8 @@ export type ProviderForm = {
   models: string[];
   apiKey?: string;
   requiresKey: boolean;
+  /** 能看图的模型，必须在 models 里 */
+  visionModels?: string[];
 };
 
 export const REASONING_EFFORTS = [

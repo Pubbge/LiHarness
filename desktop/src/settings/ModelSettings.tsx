@@ -19,7 +19,18 @@ const KEY_TEXT = {
 } as const;
 
 /** 正在编辑的东西：一个已有的服务商，或者新加一个 */
-type Editing = { isNew: boolean; id: string; name: string; protocol: ProtocolId; baseUrl: string; models: string; requiresKey: boolean; hasKey: boolean };
+type Editing = {
+  isNew: boolean;
+  id: string;
+  name: string;
+  protocol: ProtocolId;
+  baseUrl: string;
+  models: string;
+  /** 勾选了“能看图”的模型 */
+  vision: string[];
+  requiresKey: boolean;
+  hasKey: boolean;
+};
 
 /**
  * 设置 → 模型。
@@ -51,12 +62,13 @@ function ModelProviders({ overview, onChange }: { overview: ModelsOverview; onCh
       protocol: "openai-completions",
       baseUrl: p.baseUrl ?? "",
       models: p.models.join(", "),
+      vision: p.visionModels ?? [],
       requiresKey: p.requiresKey,
       hasKey: p.keySource === "SAVED",
     });
 
   const start = () =>
-    setEditing({ isNew: true, id: "", name: "", protocol: "openai-completions", baseUrl: "", models: "", requiresKey: true, hasKey: false });
+    setEditing({ isNew: true, id: "", name: "", protocol: "openai-completions", baseUrl: "", models: "", vision: [], requiresKey: true, hasKey: false });
 
   return (
     <div className="provider-list">
@@ -140,7 +152,7 @@ function ProviderEditor({
     if (models.length === 0) return setError("至少填一个模型名");
     if (v.isNew && v.requiresKey && !apiKey.trim()) return setError("请填写 API Key");
     void run(() =>
-      saveProvider(id, { name: v.name.trim() || id, protocol: v.protocol, baseUrl: v.baseUrl.trim(), models, apiKey: apiKey.trim() || undefined, requiresKey: v.requiresKey }),
+      saveProvider(id, { name: v.name.trim() || id, protocol: v.protocol, baseUrl: v.baseUrl.trim(), models, apiKey: apiKey.trim() || undefined, requiresKey: v.requiresKey, visionModels: v.vision.filter((m) => models.includes(m)) }),
     );
   }
 
@@ -199,6 +211,23 @@ function ProviderEditor({
         <input value={v.models} onChange={(e) => set({ models: e.target.value })} placeholder="例如 qwen-max, qwen-plus" />
         <span className="hint">多个用逗号隔开，名字以服务商文档为准</span>
       </label>
+      {parseModelList(v.models).length > 0 && (
+        <div className="wide vision-pick">
+          <span>能看图的模型（聊天里上传的图片只发给勾选的模型，其他模型只收到文件名和路径）</span>
+          <div className="chips">
+            {parseModelList(v.models).map((m) => (
+              <label key={m} className="check chip-check">
+                <input
+                  type="checkbox"
+                  checked={v.vision.includes(m)}
+                  onChange={(e) => set({ vision: e.target.checked ? [...v.vision, m] : v.vision.filter((x) => x !== m) })}
+                />
+                {m}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
       </div>
       <label className="check">
         <input type="checkbox" checked={!v.requiresKey} onChange={(e) => set({ requiresKey: !e.target.checked })} />

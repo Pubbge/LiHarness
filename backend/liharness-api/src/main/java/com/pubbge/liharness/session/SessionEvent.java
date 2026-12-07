@@ -1,5 +1,6 @@
 package com.pubbge.liharness.session;
 
+import com.pubbge.liharness.llm.Attachment;
 import com.pubbge.liharness.llm.TokenUsage;
 import com.pubbge.liharness.llm.ToolCall;
 import com.pubbge.liharness.tool.ToolResult;
@@ -17,7 +18,17 @@ public sealed interface SessionEvent {
     record TurnStarted(String turnId, String agent) implements SessionEvent {
     }
 
-    record UserMessage(String text) implements SessionEvent {
+    /**
+     * 用户的输入。
+     *
+     * @param attachments 随消息上传的文件；旧版本写下的会话日志里没有这个字段，读出来是空列表
+     */
+    record UserMessage(String text, List<Attachment> attachments) implements SessionEvent {
+
+        public UserMessage {
+            text = text == null ? "" : text;
+            attachments = attachments == null ? List.of() : List.copyOf(attachments);
+        }
     }
 
     /** 输入命中了某个技能的触发词，技能全文会注入本回合的系统提示词。 */

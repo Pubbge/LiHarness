@@ -11,6 +11,7 @@ import com.pubbge.liharness.session.SessionEvent;
 import java.lang.System.Logger.Level;
 import java.util.List;
 import java.util.OptionalLong;
+import java.util.stream.Collectors;
 
 /**
  * 会话的模型消息超过阈值时，把较早的部分交给模型写成摘要，记一条 {@link SessionEvent.Compacted}；
@@ -116,7 +117,12 @@ final class Compactor {
             if (event instanceof SessionEvent.Compacted c) {
                 out.append("此前的摘要：").append(c.summary()).append('\n');
             } else if (event instanceof SessionEvent.UserMessage m) {
-                out.append("用户：").append(snippet(m.text())).append('\n');
+                out.append("用户：").append(snippet(m.text()));
+                if (!m.attachments().isEmpty()) {
+                    out.append("（附件：").append(m.attachments().stream().map(a -> a.name() + " " + a.path())
+                        .collect(Collectors.joining("、"))).append('）');
+                }
+                out.append('\n');
             } else if (event instanceof SessionEvent.AssistantMessage m && !m.text().isEmpty()) {
                 out.append("助手：").append(snippet(m.text())).append('\n');
             } else if (event instanceof SessionEvent.ToolCallFinished m) {

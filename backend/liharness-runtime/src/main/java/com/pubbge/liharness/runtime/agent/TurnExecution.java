@@ -5,6 +5,7 @@ import com.pubbge.liharness.cancel.CancellationToken;
 import com.pubbge.liharness.cancel.CancelledException;
 import com.pubbge.liharness.guard.ContentGuard;
 import com.pubbge.liharness.kernel.Extensions;
+import com.pubbge.liharness.llm.Attachment;
 import com.pubbge.liharness.llm.TokenUsage;
 import com.pubbge.liharness.session.Session;
 import com.pubbge.liharness.session.SessionEntry;
@@ -13,6 +14,7 @@ import com.pubbge.liharness.session.Sessions;
 import com.pubbge.liharness.session.TurnOutcome;
 import java.lang.System.Logger.Level;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
@@ -46,12 +48,13 @@ final class TurnExecution {
     }
 
     /**
+     * @param attachments 随输入上传的文件
      * @param checkInput 是否让 {@link ContentGuard} 检查输入。委派给子 Agent 的输入来自模型，不检查
      */
-    Result execute(Session session, Agent agent, String turnId, String input, CancellationToken cancel,
-            boolean checkInput) {
+    Result execute(Session session, Agent agent, String turnId, String input, List<Attachment> attachments,
+            CancellationToken cancel, boolean checkInput) {
         long start = session.append(new SessionEvent.TurnStarted(turnId, agent.name()), agent.name()).sequence();
-        session.append(new SessionEvent.UserMessage(input), null);
+        session.append(new SessionEvent.UserMessage(input, attachments), null);
 
         TurnOutcome outcome = TurnOutcome.COMPLETED;
         String error = null;

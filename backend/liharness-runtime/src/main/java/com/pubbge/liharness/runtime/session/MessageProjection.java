@@ -1,5 +1,6 @@
 package com.pubbge.liharness.runtime.session;
 
+import com.pubbge.liharness.llm.Attachment;
 import com.pubbge.liharness.llm.Message;
 import com.pubbge.liharness.llm.ToolCall;
 import com.pubbge.liharness.session.SessionEntry;
@@ -56,7 +57,8 @@ final class MessageProjection {
             SessionEvent event = entry.event();
             if (event instanceof SessionEvent.UserMessage user) {
                 closePending(messages, pending);
-                messages.add(Message.user(user.text()));
+                messages.add(Message.user(AttachmentText.render(user.text(), user.attachments()),
+                    user.attachments().stream().filter(Attachment::viewableImage).toList()));
             } else if (event instanceof SessionEvent.AssistantMessage assistant) {
                 closePending(messages, pending);
                 if (assistant.text().isEmpty() && assistant.toolCalls().isEmpty()) {

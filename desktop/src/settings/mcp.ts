@@ -126,3 +126,31 @@ export function missingCommandHint(error: string | undefined): string | null {
   if (!error || !/Cannot run program|No such file or directory|error=2/.test(error)) return null;
   return "找不到这个命令：请确认已经安装了它（npx 来自 Node.js，uvx 来自 uv），并从终端启动应用，让后端能在 PATH 里找到它。";
 }
+
+/**
+ * 解析多行的“名称 分隔符 值”，用于环境变量（名称=值）和请求头（名称: 值）。
+ * 空行忽略；值里可以再出现分隔符（只按第一个拆）。格式不对时返回出错的那一行。
+ */
+export function parsePairs(text: string, separator: "=" | ":"): { pairs: Record<string, string> } | { badLine: string } {
+  const pairs: Record<string, string> = {};
+  for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const at = line.indexOf(separator);
+    if (at <= 0) return { badLine: line };
+    pairs[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+  }
+  return { pairs };
+}
+
+/** 远程服务器地址要以 http:// 或 https:// 开头 */
+export function isHttpUrl(url: string): boolean {
+  return /^https?:\/\/\S+$/i.test(url.trim());
+}
+
+/** 远程服务器连接失败时，按常见原因给出提示 */
+export function remoteHint(error: string | undefined, transport: string): string | null {
+  if (!error) return null;
+  if (/HTTP 40[45]/.test(error) && transport === "http") return "如果这是一台老服务器（地址通常以 /sse 结尾），删除后改用“SSE（旧版）”重新添加。";
+  if (/不是 SSE 流|endpoint/.test(error)) return "这台服务器可能使用 Streamable HTTP（地址通常以 /mcp 结尾），删除后改用“Streamable HTTP”重新添加。";
+  if (/HTTP 40[13]/.test(error)) return "认证失败：检查请求头，例如 Authorization: Bearer <令牌>。";
+  return null;
+}

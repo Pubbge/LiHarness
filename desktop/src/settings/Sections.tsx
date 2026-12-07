@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { listPlugins, saveMcpServer, deleteMcpServer, setPluginEnabled } from "../api/client";
+import { deleteMcpServer, deleteSkill, listPlugins, reconnectMcp, saveMcpServer, setPluginEnabled, uploadSkills } from "../api/client";
+import { FileDropZone } from "../components/FileDropZone";
 import type { McpServerForm, Panels, PluginStatus } from "../api/types";
-import { GuardrailsCard, SkillsCard, ToolsCard } from "../observe/Cards";
+import { GuardrailsCard, ToolsCard } from "../observe/Cards";
 import { useSessions } from "../state/sessions";
-import { MCP_PRESETS, missingCommandHint, splitCommand, type McpPreset } from "./mcp";
+import { MCP_PRESETS, isHttpUrl, missingCommandHint, parsePairs, remoteHint, splitCommand, type McpPreset } from "./mcp";
 import "../observe/observe.css";
 import "./sections.css";
 
@@ -46,18 +47,85 @@ export function ToolsSettings() {
 // ---------------- 技能 ----------------
 
 export function SkillsSettings() {
-  const [panels] = usePanels();
+  const [panels, refresh] = usePanels();
+  const skills = panels.skills ?? [];
+  const [busy, setBusy] = useState<string>();
+  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
+
+  async function upload(files: File[]) {
+    const unsupported = files.find((f) => !/\.(md|zip)$/i.test(f.name));
+    if (unsupported) return setMessage({ ok: false, text: `只能上传 .md 或 .zip 文件：${unsupported.name}` });
+    setBusy("upload");
+    setMessage(undefined);
+    try {
+      const installed = await uploadSkills(files);
+      await refresh();
+      setMessage({ ok: true, text: `已安装：${installed.join("、")}` });
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  async function remove(name: string) {
+    setBusy(name);
+    setMessage(undefined);
+    try {
+      await deleteSkill(name);
+      await refresh();
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
   return (
     <div className="section-stack">
+      <div className="card">
+        <div className="card-title">
+          <h4>上传技能</h4>
+          <p>同名技能会被替换，上传后立即生效</p>
+        </div>
+        <FileDropZone accept=".md,.zip" disabled={busy !== undefined} onFiles={(files) => void upload(files)}>
+          <strong>{busy === "upload" ? "正在安装…" : "点击选择或把文件拖到这里"}</strong>
+          <span>
+            支持 <code>SKILL.md</code>、<code>名字.md</code>，或把技能文件夹（SKILL.md 加脚本、参考资料等附带文件）打包成 <code>.zip</code>；一个压缩包里可以有多个技能
+          </span>
+        </FileDropZone>
+        {message && <p className={`banner ${message.ok ? "ok" : "bad"}`}>{message.text}</p>}
+      </div>
+
       <div className="card">
         <div className="card-title">
           <h4>已安装的技能</h4>
           <p>技能清单常驻系统提示词；用户的话命中触发词时，才把整份 SKILL.md 注入本回合</p>
         </div>
-        <SkillsCard skills={panels.skills} />
+        {skills.length === 0 && <p className="muted">还没有技能，上传一个试试</p>}
+        {skills.map((s) => (
+          <div key={s.name} className={`skill-row${s.active ? " active" : ""}`}>
+            <div className="skill-head">
+              <b>{s.name}</b>
+              {s.active && <span className="chip-s ok">本回合已注入</span>}
+              <div className="grow" />
+              <button type="button" className="btn danger small" disabled={busy !== undefined} onClick={() => void remove(s.name)}>
+                删除
+              </button>
+            </div>
+            <p>{s.description}</p>
+            <p className="obs-meta">触发词：{s.triggers.join("、") || "（无）"}</p>
+            {s.resources && s.resources.length > 0 && (
+              <p className="obs-meta" title={s.resources.join("\n")}>
+                附带文件 {s.resources.length} 个：{s.resources.slice(0, 5).join("、")}
+                {s.resources.length > 5 && " …"}
+              </p>
+            )}
+          </div>
+        ))}
       </div>
       <p className="settings-hint">
-        技能放在数据目录的 <code>plugins/skills/</code> 下，每个技能一个文件夹，里面是 <code>SKILL.md</code>。改完后在“插件”里停用再启用 skills 插件即可生效。
+        技能保存在数据目录的 <code>plugins/skills/</code> 下，每个技能一个文件夹。手动修改文件后，在“插件”里停用再启用 skills 插件即可生效。
       </p>
     </div>
   );
@@ -65,75 +133,92 @@ export function SkillsSettings() {
 
 // ---------------- MCP 服务器 ----------------
 
+const TRANSPORT_TEXT: Record<string, string> = { stdio: "本机进程", http: "Streamable HTTP", sse: "SSE（旧版）" };
+
+/** 编辑器的目标：一个常用预设、自定义本机命令、或远程服务器 */
+type McpTarget = McpPreset | "stdio" | "remote";
+
 export function McpSettings() {
   const [panels, refresh] = usePanels();
   const servers = panels.mcp?.servers ?? [];
-  const [editing, setEditing] = useState<McpPreset | "custom" | null>(null);
+  const [editing, setEditing] = useState<McpTarget | null>(null);
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
   const presets = MCP_PRESETS(panels.mcp?.demoCommand);
 
-  async function connect(id: string, form: McpServerForm) {
-    setBusy(id);
+  async function run(key: string, action: () => Promise<void>) {
+    setBusy(key);
     setError(undefined);
     try {
-      await saveMcpServer(id, form);
+      await action();
       await refresh();
-      setEditing(null);
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       setBusy(undefined);
     }
   }
 
-  async function remove(id: string) {
-    setBusy(id);
-    try {
-      await deleteMcpServer(id);
-      await refresh();
-    } finally {
-      setBusy(undefined);
-    }
+  async function connect(id: string, form: McpServerForm) {
+    if (await run(id, () => saveMcpServer(id, form))) setEditing(null);
   }
 
   return (
     <div className="section-stack">
       {servers.length > 0 && (
         <div className="provider-list">
-          {servers.map((s) => (
-            <div key={s.id} className="provider-card">
-              <div className="provider-avatar">{s.id.slice(0, 1).toUpperCase()}</div>
-              <div className="provider-main">
-                <div className="provider-name">
-                  <span className={`status-dot ${s.connected ? "ok" : "bad"}`} />
-                  {s.id}
-                  {s.serverName && <span className="muted"> · {s.serverName}</span>}
-                </div>
-                <code className="provider-url">{s.command}</code>
-                {s.connected ? (
-                  <div className="chips">
-                    {s.tools.length === 0 && <span className="muted">没有提供工具</span>}
-                    {s.tools.map((t) => (
-                      <span key={t} className="chip-s">
-                        {t}
-                      </span>
-                    ))}
+          {servers.map((s) => {
+            const hint = s.transport === "stdio" || s.transport === "" ? missingCommandHint(s.error) : remoteHint(s.error, s.transport);
+            return (
+              <div key={s.id} className="provider-card">
+                <div className="provider-avatar">{s.id.slice(0, 1).toUpperCase()}</div>
+                <div className="provider-main">
+                  <div className="provider-name">
+                    <span className={`status-dot ${s.connected ? "ok" : "bad"}`} />
+                    {s.id}
+                    {s.transport && <span className="transport-tag">{TRANSPORT_TEXT[s.transport] ?? s.transport}</span>}
+                    {s.serverName && <span className="muted"> · {s.serverName}</span>}
                   </div>
-                ) : (
-                  <p className="banner bad">
-                    连接失败：{s.error}
-                    {missingCommandHint(s.error) && <><br />{missingCommandHint(s.error)}</>}
-                  </p>
-                )}
+                  <code className="provider-url">{s.command}</code>
+                  {s.connected ? (
+                    <div className="chips">
+                      {s.tools.length === 0 && <span className="muted">没有提供工具</span>}
+                      {s.tools.map((t) => (
+                        <span key={t} className="chip-s">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="banner bad">
+                      连接失败：{s.error}
+                      {hint && (
+                        <>
+                          <br />
+                          {hint}
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+                <button type="button" className="btn danger" disabled={busy !== undefined} onClick={() => void run(s.id, () => deleteMcpServer(s.id))}>
+                  删除
+                </button>
               </div>
-              <button type="button" className="btn danger" disabled={busy === s.id} onClick={() => void remove(s.id)}>
-                删除
-              </button>
-            </div>
-          ))}
+            );
+          })}
+          <div className="editor-actions">
+            <div className="grow" />
+            <button type="button" className="btn" disabled={busy !== undefined} onClick={() => void run("reconnect", reconnectMcp)}>
+              {busy === "reconnect" ? "重新连接中…" : "全部重新连接"}
+            </button>
+          </div>
         </div>
       )}
+
+      {!editing && error && <p className="banner bad">{error}</p>}
 
       {editing ? (
         <McpEditor
@@ -151,9 +236,17 @@ export function McpSettings() {
         <div className="card">
           <div className="card-title">
             <h4>添加服务器</h4>
-            <p>点一个常用服务器，或者填写任意 stdio MCP 服务器的启动命令。它提供的工具会以 mcp__服务器__工具 的名字加入工具箱</p>
+            <p>可以接本机命令启动的服务器（stdio），也可以接远程的 HTTP 服务器。它提供的工具会以 mcp__服务器__工具 的名字加入工具箱</p>
           </div>
           <div className="preset-grid">
+            <button type="button" className="preset custom" onClick={() => setEditing("remote")}>
+              <strong>远程服务器（HTTP）</strong>
+              <span>填写服务器地址和请求头，支持 Streamable HTTP 和旧版 SSE</span>
+            </button>
+            <button type="button" className="preset custom" onClick={() => setEditing("stdio")}>
+              <strong>本地命令（stdio）</strong>
+              <span>填写启动命令和环境变量，接入任意本机 MCP 服务器</span>
+            </button>
             {presets.map((p) => {
               const added = servers.some((s) => s.id === p.id);
               return (
@@ -167,16 +260,13 @@ export function McpSettings() {
                 </button>
               );
             })}
-            <button type="button" className="preset custom" onClick={() => setEditing("custom")}>
-              <strong>自定义</strong>
-              <span>填写启动命令和环境变量，接入任意 MCP 服务器</span>
-            </button>
           </div>
         </div>
       )}
 
       <p className="settings-hint">
-        服务器由后端在本机启动。用到 <code>npx</code>、<code>uvx</code> 的服务器首次连接要下载，可能需要一分钟；如果提示找不到命令，请确认已安装 Node.js 或 uv，并从终端用 <code>npm run tauri dev</code> 启动应用。
+        本地命令由后端在本机启动：用到 <code>npx</code>、<code>uvx</code> 的服务器首次连接要下载，可能需要一分钟；如果提示找不到命令，请确认已安装 Node.js 或 uv。
+        远程服务器的地址通常以 <code>/mcp</code>（Streamable HTTP）或 <code>/sse</code>（旧版）结尾。环境变量和请求头的值保存在凭据文件里，不会写进 settings.yaml。
       </p>
     </div>
   );
@@ -190,18 +280,22 @@ function McpEditor({
   onCancel,
   onConnect,
 }: {
-  target: McpPreset | "custom";
+  target: McpTarget;
   busy: boolean;
   error: string | undefined;
   taken: string[];
   onCancel: () => void;
   onConnect: (id: string, form: McpServerForm) => void;
 }) {
-  const preset = target === "custom" ? null : target;
+  const preset = typeof target === "object" ? target : null;
+  const remote = target === "remote";
   const [id, setId] = useState(preset?.id ?? "");
   const [values, setValues] = useState<Record<string, string>>({});
   const [commandLine, setCommandLine] = useState("");
   const [envText, setEnvText] = useState("");
+  const [transport, setTransport] = useState<"http" | "sse">("http");
+  const [url, setUrl] = useState("");
+  const [headerText, setHeaderText] = useState("");
   const [localError, setLocalError] = useState<string>();
 
   function submit() {
@@ -215,32 +309,49 @@ function McpEditor({
       const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => values[k]?.trim() ?? "");
       const env: Record<string, string> = {};
       preset.fields.filter((f) => f.env).forEach((f) => (env[f.env!] = values[f.name].trim()));
-      form = { command: preset.command, args: preset.args.map(fill), env };
+      form = { type: "stdio", command: preset.command, args: preset.args.map(fill), env };
+    } else if (remote) {
+      if (!isHttpUrl(url)) return setLocalError("请填写以 http:// 或 https:// 开头的服务器地址");
+      const parsed = parsePairs(headerText, ":");
+      if ("badLine" in parsed) return setLocalError(`请求头要写成 名称: 值：${parsed.badLine}`);
+      form = { type: transport, url: url.trim(), headers: parsed.pairs };
     } else {
       const parts = splitCommand(commandLine);
       if (parts.length === 0) return setLocalError("请填写启动命令");
-      const env: Record<string, string> = {};
-      for (const line of envText.split("\n").map((l) => l.trim()).filter(Boolean)) {
-        const eq = line.indexOf("=");
-        if (eq <= 0) return setLocalError(`环境变量要写成 名称=值：${line}`);
-        env[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
-      }
-      form = { command: parts[0], args: parts.slice(1), env };
+      const parsed = parsePairs(envText, "=");
+      if ("badLine" in parsed) return setLocalError(`环境变量要写成 名称=值：${parsed.badLine}`);
+      form = { type: "stdio", command: parts[0], args: parts.slice(1), env: parsed.pairs };
     }
     onConnect(id, form);
   }
 
+  const title = preset ? `添加 ${preset.name}` : remote ? "添加远程服务器" : "添加本地命令服务器";
+  const subtitle = preset
+    ? preset.desc
+    : remote
+      ? "后端通过 HTTP 连接服务器。新服务器一般用 Streamable HTTP；只提供 /sse 地址的老服务器选 SSE（旧版）"
+      : "stdio 传输：后端启动这个命令，通过标准输入输出和它通信";
+
   return (
     <div className="provider-editor">
       <div className="card-title">
-        <h4>{preset ? `添加 ${preset.name}` : "添加自定义服务器"}</h4>
-        <p>{preset ? preset.desc : "stdio 传输：后端启动这个命令，通过标准输入输出和它通信"}</p>
+        <h4>{title}</h4>
+        <p>{subtitle}</p>
       </div>
       <div className="form-grid">
         <label>
           名称
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder="github" />
+          <input value={id} onChange={(e) => setId(e.target.value)} placeholder={remote ? "docs" : "github"} />
         </label>
+        {remote && (
+          <label>
+            传输方式
+            <select value={transport} onChange={(e) => setTransport(e.target.value as "http" | "sse")}>
+              <option value="http">Streamable HTTP（推荐）</option>
+              <option value="sse">SSE（旧版）</option>
+            </select>
+          </label>
+        )}
         {preset?.fields.map((f) => (
           <label key={f.name}>
             {f.label}
@@ -252,7 +363,23 @@ function McpEditor({
             />
           </label>
         ))}
-        {!preset && (
+        {remote && (
+          <>
+            <label className="wide">
+              服务器地址
+              <input
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder={transport === "http" ? "https://example.com/mcp" : "http://127.0.0.1:8000/sse"}
+              />
+            </label>
+            <label className="wide">
+              请求头（可选，每行一个 名称: 值；值保存在凭据文件里）
+              <textarea rows={3} value={headerText} onChange={(e) => setHeaderText(e.target.value)} placeholder="Authorization: Bearer <令牌>" />
+            </label>
+          </>
+        )}
+        {target === "stdio" && (
           <>
             <label className="wide">
               启动命令

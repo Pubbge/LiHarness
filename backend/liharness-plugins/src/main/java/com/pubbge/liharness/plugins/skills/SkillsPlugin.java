@@ -12,7 +12,6 @@ import com.pubbge.liharness.session.SessionEvent;
 import com.pubbge.liharness.session.Sessions;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,7 +24,8 @@ import java.util.stream.Collectors;
  * 不相关的指令从不占用上下文。
  *
  * <p>技能目录就是本插件的数据目录（{@code <数据目录>/plugins/skills/}），每个技能一个子目录，
- * 里面放 SKILL.md。修改技能文件后重新启用本插件即可生效。
+ * 里面放 SKILL.md 和可选的附带文件。设置页上传、删除技能通过 {@link SkillLibrary} 立即生效；
+ * 手动修改技能文件后重新启用本插件即可生效。
  */
 public final class SkillsPlugin implements Plugin {
 
@@ -48,9 +48,9 @@ public final class SkillsPlugin implements Plugin {
     public void apply(PluginContext context) {
         Path directory = context.dataDirectory();
         SkillFiles.installSamples(directory);
-        Map<String, Skill> skills = new LinkedHashMap<>();
-        SkillFiles.load(directory).forEach(skill -> skills.put(skill.name(), skill));
+        SkillLibrary skills = new SkillLibrary(directory);
         Sessions sessions = context.service(Sessions.class);
+        context.provide(SkillLibrary.class, skills);
 
         context.on(SessionEntry.class, entry -> {
             if (entry.event() instanceof SessionEvent.UserMessage user) {
@@ -69,14 +69,14 @@ public final class SkillsPlugin implements Plugin {
             public Object inspect(String sessionId) {
                 Set<String> active = sessionId == null ? Set.of()
                     : sessions.find(sessionId).map(SkillsPlugin::activatedInLatestTurn).orElse(Set.of());
-                return skills.values().stream().map(s -> Map.of("name", s.name(), "description", s.description(),
-                    "triggers", s.triggers(), "active", active.contains(s.name()))).toList();
+                return skills.all().stream().map(s -> Map.of("name", s.name(), "description", s.description(),
+                    "triggers", s.triggers(), "active", active.contains(s.name()), "resources", s.resources())).toList();
             }
         });
     }
 
-    private static void activate(Session session, String input, Map<String, Skill> skills) {
-        for (Skill skill : skills.values()) {
+    private static void activate(Session session, String input, SkillLibrary skills) {
+        for (Skill skill : skills.all()) {
             if (skill.matches(input)) {
                 session.append(new SessionEvent.SkillActivated(skill.name(), skill.body().length()), null);
             }
@@ -99,7 +99,7 @@ public final class SkillsPlugin implements Plugin {
     }
 
     /** 第一层：技能清单常驻系统提示词。 */
-    private record Catalog(Map<String, Skill> skills) implements PromptSection {
+    private record Catalog(SkillLibrary skills) implements PromptSection {
 
         @Override
         public String name() {
@@ -113,17 +113,18 @@ public final class SkillsPlugin implements Plugin {
 
         @Override
         public Optional<String> render(PromptContext context) {
-            if (skills.isEmpty()) {
+            List<Skill> all = skills.all();
+            if (all.isEmpty()) {
                 return Optional.empty();
             }
-            return Optional.of("可用技能（用户的输入命中触发词时会自动加载全文）：\n" + skills.values().stream()
+            return Optional.of("可用技能（用户的输入命中触发词时会自动加载全文）：\n" + all.stream()
                 .map(s -> "- " + s.name() + "：" + s.description() + "（触发词：" + String.join("、", s.triggers()) + "）")
                 .collect(Collectors.joining("\n")));
         }
     }
 
     /** 第二层：本回合激活的技能全文。 */
-    private record ActiveSkills(Map<String, Skill> skills) implements PromptSection {
+    private record ActiveSkills(SkillLibrary skills) implements PromptSection {
 
         @Override
         public String name() {
@@ -138,11 +139,25 @@ public final class SkillsPlugin implements Plugin {
         @Override
         public Optional<String> render(PromptContext context) {
             String text = activatedInLatestTurn(context.session()).stream()
-                .map(skills::get)
-                .filter(s -> s != null)
-                .map(s -> "[已激活技能 " + s.name() + "]\n" + s.body())
+                .flatMap(name -> skills.find(name).stream())
+                .map(ActiveSkills::render)
                 .collect(Collectors.joining("\n\n"));
             return text.isEmpty() ? Optional.empty() : Optional.of(text);
+        }
+
+        /** 技能全文；有附带文件时告诉模型它们在哪里，需要时用工具读取或执行。 */
+        private static String render(Skill skill) {
+            StringBuilder text = new StringBuilder("[已激活技能 ").append(skill.name()).append("]\n").append(skill.body());
+            if (skill.directory() != null && !skill.resources().isEmpty()) {
+                List<String> listed = skill.resources().stream().limit(SkillFiles.maxListedResources()).toList();
+                text.append("\n\n本技能的目录是 ").append(skill.directory().toAbsolutePath())
+                    .append("，里面的附带文件（需要时用工具读取或执行，路径相对技能目录）：\n");
+                listed.forEach(path -> text.append("- ").append(path).append('\n'));
+                if (skill.resources().size() > listed.size()) {
+                    text.append("- ……还有更多文件\n");
+                }
+            }
+            return text.toString().strip();
         }
     }
 }

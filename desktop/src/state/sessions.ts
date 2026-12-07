@@ -31,7 +31,8 @@ type Store = {
   refreshList: () => Promise<void>;
   refreshPanels: () => Promise<void>;
   select: (id: string | null) => void;
-  send: (text: string) => Promise<void>;
+  /** attachments：已上传附件的 id */
+  send: (text: string, attachments?: string[]) => Promise<void>;
   stop: () => Promise<void>;
   rename: (id: string, title: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -127,7 +128,7 @@ export const useSessions = create<Store>((set, get) => {
       void get().refreshPanels();
     },
 
-    send: (text) =>
+    send: (text, attachments) =>
       guarded(async () => {
         let id = get().currentId;
         if (!id) {
@@ -137,7 +138,7 @@ export const useSessions = create<Store>((set, get) => {
           watch(id);
         }
         set({ error: null });
-        await startTurn(id, text);
+        await startTurn(id, text, undefined, attachments);
       }),
 
     stop: () =>

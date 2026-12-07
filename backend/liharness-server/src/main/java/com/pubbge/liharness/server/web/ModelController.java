@@ -63,11 +63,11 @@ class ModelController {
         List<ProviderView> providers = new ArrayList<>();
         for (OpenAiSettings.Provider p : settings.providers()) {
             providers.add(new ProviderView(p.id(), p.displayName(), p.baseUrl(), p.endpointPath(), p.models(),
-                keySource(p), p.keyRequired(), true));
+                p.visionModels() == null ? List.of() : p.visionModels(), keySource(p), p.keyRequired(), true));
         }
         harness.models().providers().stream().filter(p -> settings.providers().stream().noneMatch(s -> s.id().equals(p.name())))
             .forEach(p -> providers.add(new ProviderView(p.name(), p.displayName(), null, null,
-                p.models().stream().map(ModelInfo::name).toList(), "NOT_REQUIRED", false, false)));
+                p.models().stream().map(ModelInfo::name).toList(), List.of(), "NOT_REQUIRED", false, false)));
         String problem = harness.models().configurationProblem().orElse(current == null ? "没有可用的模型" : null);
         return new Overview(current, label, problem, providers, settings.reasoningEffort(),
             harness.settings().path().toString(), harness.credentials().path().toString());
@@ -127,7 +127,7 @@ class ModelController {
         OpenAiSettings.Provider provider = new OpenAiSettings.Provider(id,
             form.name() == null || form.name().isBlank() ? id : form.name().strip(), form.baseUrl().strip(),
             form.endpoint() == null || form.endpoint().isBlank() ? null : form.endpoint().strip(),
-            form.requiresKey(), existing == null ? null : existing.apiKeyEnv(), models);
+            form.requiresKey(), existing == null ? null : existing.apiKeyEnv(), models, visionModels(form, existing, models));
         writeProviders(list -> {
             int index = list.indexOf(existing);
             if (index >= 0) {
@@ -164,6 +164,14 @@ class ModelController {
             CancellationToken.NONE).collect(chunk -> { }).text();
         long millis = (System.nanoTime() - start) / 1_000_000;
         return new TestResult(true, "连接成功，用时 " + millis + " 毫秒" + (reply.isBlank() ? "" : "，模型回复：" + abbreviate(reply)), millis);
+    }
+
+    /** 表单没带 visionModels 时沿用原来的设置；只保留仍在模型列表里的。 */
+    private static List<String> visionModels(ProviderForm form, OpenAiSettings.Provider existing, List<String> models) {
+        List<String> requested = form.visionModels() != null ? form.visionModels()
+            : existing == null || existing.visionModels() == null ? List.of() : existing.visionModels();
+        List<String> kept = requested.stream().map(String::strip).filter(models::contains).distinct().toList();
+        return kept.isEmpty() ? null : kept;
     }
 
     private OpenAiSettings openAi() {
@@ -224,12 +232,18 @@ class ModelController {
      * @param keySource SAVED、ENV、NOT_REQUIRED、MISSING 之一
      * @param editable  内置服务商（如 Mock）不能在界面上修改
      */
-    record ProviderView(String id, String name, String baseUrl, String endpoint, List<String> models, String keySource,
-            boolean requiresKey, boolean editable) {
+    /**
+     * @param visionModels models 中能看图的模型
+     */
+    record ProviderView(String id, String name, String baseUrl, String endpoint, List<String> models,
+            List<String> visionModels, String keySource, boolean requiresKey, boolean editable) {
     }
 
+    /**
+     * @param visionModels 能看图的模型，必须在 models 里；为 null 表示不修改
+     */
     record ProviderForm(String name, String baseUrl, String endpoint, List<String> models, String apiKey,
-            Boolean requiresKey) {
+            Boolean requiresKey, List<String> visionModels) {
     }
 
     record Selection(String model) {

@@ -1,4 +1,4 @@
-import type { Entry, LiveUpdate, SessionEvent, TokenUsage, TurnOutcome } from "../api/types";
+import type { AttachmentInfo, Entry, LiveUpdate, SessionEvent, TokenUsage, TurnOutcome } from "../api/types";
 
 /**
  * 把会话日志转成界面上的对话：一条条用户消息、助手回答、压缩横幅。
@@ -58,7 +58,7 @@ export type CompactedItem = {
   summary: string;
 };
 
-export type ChatItem = { kind: "user"; text: string } | AssistantItem | CompactedItem;
+export type ChatItem = { kind: "user"; text: string; attachments: AttachmentInfo[] } | AssistantItem | CompactedItem;
 
 export type Transcript = {
   items: ChatItem[];
@@ -93,7 +93,7 @@ function reduce(state: Transcript, e: SessionEvent, at: number): Transcript {
     case "TurnStarted":
       return { ...state, runningTurnId: e.turnId, startingTurn: { turnId: e.turnId, agent: e.agent } };
     case "UserMessage": {
-      const items: ChatItem[] = [...state.items, { kind: "user", text: e.text }];
+      const items: ChatItem[] = [...state.items, { kind: "user", text: e.text, attachments: e.attachments ?? [] }];
       if (state.startingTurn) {
         items.push({ kind: "assistant", turnId: state.startingTurn.turnId, agent: state.startingTurn.agent, parts: [], status: "streaming", steps: 0 });
       }
