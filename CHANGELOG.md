@@ -10,6 +10,7 @@
 - **设置页补全**：MCP 服务器、工具与权限、技能、插件（可启停）都换成了真正的页面，去掉"待实现"的占位。
 
 ### Added
+- **Camera 案例库**：查清根因的 bug 在设置页用 analysis_id 存成案例（特征由代码生成、结论由人确认），以后的分析自动比对并列出相似历史案例。四项加权匹配（信号、首要错误、关键字段、关键日志），附留一法评测。案例目录可配置成共用 git 仓库，带日志摘录的案例可直接当评测题。
 - **Camera 问题分析**：新增 `camera` 插件。日志（logcat、dmesg、tombstone、bugreport.zip）解析成 camera 领域模型；6 个检测器覆盖 sensor 上电/probe、CSIPHY/CSID 接收错误、SOF freeze、IFE 总线与 SMMU、native crash、请求超时与 buffer 耗尽；`Diagnoser` 区分根因和现象。`camera` Agent 用代码固定排查流程，交给 `camera-analyst` 推理后逐条核对证据。输入框新增 Agent 选择。新增评测集格式、打分器和 12 道样例题（`eval/camera`）。
 - agent-loop 插件提供 `AgentLoopFactory` 服务，其他插件可以用代码定义角色。
 - **MCP 远程服务器**：除了本机命令（stdio），还能接 Streamable HTTP 和旧版 HTTP + SSE 服务器，支持认证请求头（值存进凭据文件）；设置页新增"远程服务器（HTTP）"表单和"全部重新连接"按钮。传输层抽成 `McpTransport`，客户端会回应服务器发来的 `ping`。
