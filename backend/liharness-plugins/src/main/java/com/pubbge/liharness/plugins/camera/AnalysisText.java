@@ -1,5 +1,7 @@
 package com.pubbge.liharness.plugins.camera;
 
+import com.pubbge.liharness.plugins.camera.cases.CaseCard;
+import com.pubbge.liharness.plugins.camera.cases.CaseMatcher;
 import com.pubbge.liharness.plugins.camera.detect.Finding;
 import com.pubbge.liharness.plugins.camera.model.CamEvent;
 import com.pubbge.liharness.plugins.camera.model.CameraLog;
@@ -30,7 +32,26 @@ public final class AnalysisText {
         for (int i = 0; i < top.size(); i++) {
             finding(out, i + 1, top.get(i), false);
         }
+        similar(out, analysis);
         return out.toString();
+    }
+
+    /** 案例库里的相似案例：当时的根因和修复，以及重合在哪里。 */
+    static void similar(StringBuilder out, CameraAnalyses.Analysis analysis) {
+        if (analysis.similar().isEmpty()) {
+            return;
+        }
+        out.append("\n相似历史案例（案例库匹配，供参考）：\n");
+        for (CaseMatcher.Match m : analysis.similar()) {
+            CaseCard c = m.card();
+            out.append(String.format(Locale.ROOT, "- %s（相似度 %.2f）%s：根因 [%s] %s", c.id(), m.score(),
+                c.title().isEmpty() ? "" : " " + c.title(), c.cause(), c.rootCause()));
+            if (!c.fix().isEmpty()) {
+                out.append("，修复 ").append(c.fix());
+            }
+            out.append('\n');
+            m.reasons().forEach(r -> out.append("    ").append(r).append('\n'));
+        }
     }
 
     /** analysis_id、日志文件和事件统计，不含结论。 */
@@ -71,6 +92,7 @@ public final class AnalysisText {
             out.append('\n');
             crash.frames().stream().limit(12).forEach(f -> out.append("    ").append(f).append('\n'));
         }
+        similar(out, analysis);
         return out.toString();
     }
 

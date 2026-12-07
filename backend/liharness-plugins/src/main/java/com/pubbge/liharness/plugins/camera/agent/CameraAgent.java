@@ -8,6 +8,7 @@ import com.pubbge.liharness.agent.AgentRun;
 import com.pubbge.liharness.llm.Attachment;
 import com.pubbge.liharness.plugins.camera.AnalysisText;
 import com.pubbge.liharness.plugins.camera.CameraAnalyses;
+import com.pubbge.liharness.plugins.camera.cases.CaseMatcher;
 import com.pubbge.liharness.plugins.camera.detect.Finding;
 import com.pubbge.liharness.plugins.camera.model.Cause;
 import com.pubbge.liharness.plugins.camera.model.LogRef;
@@ -98,6 +99,7 @@ public final class CameraAgent implements Agent {
             source = "检测器结论（分析员不可用：" + e.getMessage() + "）";
         }
         save(analysis, report);
+        saveQuestion(analysis, run.input());
         run.reply(render(analysis, report, source));
     }
 
@@ -165,8 +167,20 @@ public final class CameraAgent implements Agent {
         }
         list(out, "### 下一步", report.nextSteps());
         list(out, "### 还缺的证据", report.missingEvidence());
+        if (!analysis.similar().isEmpty()) {
+            out.append("### 相似历史案例\n\n");
+            for (CaseMatcher.Match m : analysis.similar()) {
+                out.append(String.format(Locale.ROOT, "- **%s**（相似度 %.2f）%s：根因 `%s`，%s", m.card().id(), m.score(),
+                    m.card().title().isEmpty() ? "" : " " + m.card().title(), m.card().cause(), m.card().rootCause()));
+                if (!m.card().fix().isEmpty()) {
+                    out.append("，修复 ").append(m.card().fix());
+                }
+                out.append("\n  - ").append(String.join("；", m.reasons())).append('\n');
+            }
+            out.append('\n');
+        }
         out.append("<sub>analysis_id ").append(analysis.id()).append(" · ").append(source).append(" · 检测器结论 ")
-            .append(analysis.diagnosis().findings().size()).append(" 条</sub>");
+            .append(analysis.diagnosis().findings().size()).append(" 条 · 查清根因后可在 设置 → Camera 案例库 用这个 analysis_id 存为案例</sub>");
         return out.toString();
     }
 
@@ -195,6 +209,15 @@ public final class CameraAgent implements Agent {
             Files.writeString(analysis.directory().resolve("report.json"), MAPPER.writeValueAsString(report));
         } catch (IOException e) {
             LOG.log(Level.DEBUG, "保存报告失败：" + e.getMessage());
+        }
+    }
+
+    /** 存下现象描述，保存为案例时预填。 */
+    private static void saveQuestion(CameraAnalyses.Analysis analysis, String question) {
+        try {
+            Files.writeString(analysis.directory().resolve("question.md"), question == null ? "" : question.strip());
+        } catch (IOException e) {
+            LOG.log(Level.DEBUG, "保存现象描述失败：" + e.getMessage());
         }
     }
 

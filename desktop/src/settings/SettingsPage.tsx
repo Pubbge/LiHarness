@@ -3,6 +3,7 @@ import type { ModelsOverview } from "../api/models";
 import type { BackendStatus } from "../api/types";
 import { Icon, Logo, type IconName } from "../components/Icon";
 import { useTheme, type ThemeMode } from "../state/theme";
+import { CameraCases } from "./CameraCases";
 import { ModelSettings } from "./ModelSettings";
 import { McpSettings, PluginSettings, SkillsSettings, ToolsSettings } from "./Sections";
 
@@ -14,6 +15,7 @@ const SECTIONS: Section[] = [
   { id: "mcp", label: "MCP 服务器", desc: "接入外部工具服务器", icon: "plug" },
   { id: "tools", label: "工具与权限", desc: "护栏规则与工具开关", icon: "shield" },
   { id: "skills", label: "技能", desc: "SKILL.md 技能说明书", icon: "book" },
+  { id: "camera", label: "Camera 案例库", desc: "沉淀查清根因的 bug", icon: "folder" },
   { id: "plugins", label: "插件", desc: "查看与启停插件", icon: "puzzle" },
   { id: "appearance", label: "外观", desc: "浅色 / 深色主题", icon: "palette" },
   { id: "about", label: "关于", desc: "版本与后端信息", icon: "info" },
@@ -76,6 +78,8 @@ export function SettingsPage({
             models ? <ModelSettings overview={models} onChange={onModelsChange} /> : <p className="muted">正在读取模型配置…</p>
           ) : section.id === "mcp" ? (
             <McpSettings />
+          ) : section.id === "camera" ? (
+            <CameraCases />
           ) : section.id === "tools" ? (
             <ToolsSettings />
           ) : section.id === "skills" ? (

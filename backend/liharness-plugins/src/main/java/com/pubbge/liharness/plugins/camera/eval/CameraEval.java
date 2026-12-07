@@ -62,5 +62,6 @@ public final class CameraEval {
             System.exit(2);
         }
         System.out.println(run(Path.of(args[0]), pipeline(Detectors.builtin())).render());
+        System.out.println(CaseRecallEval.run(Path.of(args[0]), Detectors.builtin()).render());
     }
 }

@@ -3,6 +3,7 @@ package com.pubbge.liharness.plugins.camera;
 import com.pubbge.liharness.kernel.ConfigurationException;
 import com.pubbge.liharness.plugins.camera.model.LogKind;
 import com.pubbge.liharness.plugins.camera.parse.LogFileFilter;
+import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,9 +21,19 @@ import java.util.Map;
  *       kernel: [kernel_*, dmesg*]
  *       crash: [tombstone*]
  *       bugreport: [bugreport*]
+ *     caseDirectory: ~/camera-cases   # 案例库目录，建议是一个部门共用的 git 仓库；默认在插件数据目录下
  * </pre>
  */
-record CameraSettings(Map<String, List<String>> logFiles) {
+record CameraSettings(Map<String, List<String>> logFiles, String caseDirectory) {
+
+    /** 案例库目录；没配置时用插件数据目录下的 cases。~ 展开为主目录。 */
+    Path caseDirectory(Path dataDirectory) {
+        if (caseDirectory == null || caseDirectory.isBlank()) {
+            return dataDirectory.resolve("cases");
+        }
+        String dir = caseDirectory.strip();
+        return Path.of(dir.equals("~") || dir.startsWith("~/") ? System.getProperty("user.home") + dir.substring(1) : dir);
+    }
 
     LogFileFilter filter() {
         Map<LogKind, List<String>> rules = new EnumMap<>(LogFileFilter.DEFAULTS);

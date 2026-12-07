@@ -33,16 +33,29 @@ public record EvalCase(String id, Path directory, String question, Answer answer
         return directory.resolve("logs");
     }
 
-    /** 读取目录下的全部题目（每个子目录一道），按名字排序。 */
+    /**
+     * 读取目录下的全部题目（每个子目录一道），按名字排序。答案文件是 answer.yaml；
+     * 案例库的 case.yaml 字段兼容，带 logs/ 的案例也算一道题，所以案例库可以直接当评测集。
+     */
     public static List<EvalCase> loadAll(Path casesDir) throws IOException {
         try (Stream<Path> dirs = Files.list(casesDir)) {
-            return dirs.filter(d -> Files.isRegularFile(d.resolve("answer.yaml"))).sorted().map(EvalCase::load).toList();
+            return dirs.filter(d -> answerFile(d) != null && Files.isDirectory(d.resolve("logs")))
+                .sorted().map(EvalCase::load).toList();
         }
+    }
+
+    private static Path answerFile(Path dir) {
+        for (String name : List.of("answer.yaml", "case.yaml")) {
+            if (Files.isRegularFile(dir.resolve(name))) {
+                return dir.resolve(name);
+            }
+        }
+        return null;
     }
 
     static EvalCase load(Path dir) {
         try {
-            Object loaded = new Yaml().load(Files.readString(dir.resolve("answer.yaml"), StandardCharsets.UTF_8));
+            Object loaded = new Yaml().load(Files.readString(answerFile(dir), StandardCharsets.UTF_8));
             Map<?, ?> map = loaded instanceof Map<?, ?> m ? m : Map.of();
             Path questionFile = dir.resolve("question.md");
             String question = Files.isRegularFile(questionFile) ? Files.readString(questionFile, StandardCharsets.UTF_8).strip() : "";

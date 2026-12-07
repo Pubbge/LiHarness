@@ -265,3 +265,18 @@
   padding: 3px 10px;
   font-size: 12px;
 }
+
+/* ---------- Camera 案例库 ---------- */
+
+.inline-field {
+  display: flex;
+  gap: 8px;
+}
+.inline-field input {
+  flex: 1;
+  min-width: 0;
+}
+.form-grid .wide-row {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+}

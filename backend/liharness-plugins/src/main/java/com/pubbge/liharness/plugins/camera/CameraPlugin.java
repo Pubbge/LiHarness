@@ -6,6 +6,7 @@ import com.pubbge.liharness.kernel.Plugin;
 import com.pubbge.liharness.kernel.PluginContext;
 import com.pubbge.liharness.plugins.agentloop.AgentLoopFactory;
 import com.pubbge.liharness.plugins.camera.agent.CameraAgent;
+import com.pubbge.liharness.plugins.camera.cases.CaseLibrary;
 import com.pubbge.liharness.plugins.camera.agent.CameraAnalyst;
 import com.pubbge.liharness.plugins.camera.detect.Detector;
 import com.pubbge.liharness.plugins.camera.detect.Detectors;
@@ -53,8 +54,9 @@ public final class CameraPlugin implements Plugin {
         }
         var detectors = context.extensions(DETECTOR);
         CameraSettings settings = context.config().bind(CameraSettings.class);
+        CaseLibrary cases = new CaseLibrary(settings.caseDirectory(context.dataDirectory()));
         CameraAnalyses analyses = new CameraAnalyses(context.dataDirectory().resolve("analyses"), detectors::all,
-            settings.filter());
+            settings.filter(), cases);
         analyses.cleanStale();
         context.onDispose(analyses::clear);
         context.provide(CameraAnalyses.class, analyses);
