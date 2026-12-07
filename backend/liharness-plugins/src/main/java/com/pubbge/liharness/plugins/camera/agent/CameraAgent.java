@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.lang.System.Logger.Level;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -36,7 +37,7 @@ import java.util.stream.Collectors;
  *   <li>解析成领域模型、运行全部检测器（{@link CameraAnalyses}）；</li>
  *   <li>把代码的分析结果交给分析员（模型）推理，要求按固定结构输出报告；</li>
  *   <li>用代码核对报告里引用的每一条证据，第一根因没有有效证据时打回重做一次；</li>
- *   <li>写出最终报告，并把结构化结果存成 report.json，供评测和以后的知识沉淀使用。</li>
+ *   <li>写出最终报告：对话里一份摘要，另存一份 HTML 报告（每个观点都附原始日志），并把结构化结果存成 report.json。</li>
  * </ol>
  * 模型不可用或分析员失败时，直接输出检测器的结论。
  */
@@ -51,9 +52,14 @@ public final class CameraAgent implements Agent {
     static final int MAX_RETRIES = 1;
 
     private final CameraAnalyses analyses;
+    private final Path reportsDirectory;
 
-    public CameraAgent(CameraAnalyses analyses) {
+    /**
+     * @param reportsDirectory HTML 报告的存放目录
+     */
+    public CameraAgent(CameraAnalyses analyses, Path reportsDirectory) {
         this.analyses = analyses;
+        this.reportsDirectory = reportsDirectory;
     }
 
     @Override
@@ -100,7 +106,8 @@ public final class CameraAgent implements Agent {
         }
         save(analysis, report);
         saveQuestion(analysis, run.input());
-        run.reply(render(analysis, report, source));
+        Path html = writeHtml(analysis, report, run.input(), source);
+        run.reply(render(analysis, report, source, html));
     }
 
     private CameraReport consultAnalyst(AgentRun run, CameraAnalyses.Analysis analysis) {
@@ -147,8 +154,12 @@ public final class CameraAgent implements Agent {
             top.isEmpty() ? Cause.UNKNOWN.nextSteps() : List.of());
     }
 
-    static String render(CameraAnalyses.Analysis analysis, CameraReport report, String source) {
-        StringBuilder out = new StringBuilder("## 结论\n\n").append(report.summary()).append("\n\n")
+    static String render(CameraAnalyses.Analysis analysis, CameraReport report, String source, Path html) {
+        StringBuilder out = new StringBuilder();
+        if (html != null) {
+            out.append("📄 [打开完整 HTML 报告](").append(html.toAbsolutePath()).append(")：每个结论下面都附有原始日志\n\n");
+        }
+        out.append("## 结论\n\n").append(report.summary()).append("\n\n")
             .append("**问题类型**：").append(report.category())
             .append("　**模块**：`").append(report.module().isEmpty() ? "未确定" : report.module()).append("`\n\n");
         if (!report.rootCauses().isEmpty()) {
@@ -209,6 +220,24 @@ public final class CameraAgent implements Agent {
             Files.writeString(analysis.directory().resolve("report.json"), MAPPER.writeValueAsString(report));
         } catch (IOException e) {
             LOG.log(Level.DEBUG, "保存报告失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 写 HTML 报告。报告放在插件数据目录的 reports/ 下，不随分析缓存清理，可以长期保留、直接发给别人。
+     *
+     * @return 报告路径；写入失败时返回 null（不影响对话里的文字报告）
+     */
+    private Path writeHtml(CameraAnalyses.Analysis analysis, CameraReport report, String question, String source) {
+        try {
+            Path dir = Files.createDirectories(reportsDirectory);
+            String name = LocalDate.now() + "-" + analysis.id() + ".html";
+            Path file = dir.resolve(name);
+            Files.writeString(file, new ReportPage(analysis, report, question, source).render());
+            return file;
+        } catch (IOException | RuntimeException e) {
+            LOG.log(Level.WARNING, "写 HTML 报告失败：" + e.getMessage());
+            return null;
         }
     }
 

@@ -1610,3 +1610,17 @@ code {
   white-space: nowrap;
   z-index: 20;
 }
+
+/* 回答里的链接（例如 HTML 报告） */
+.md-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.md-link-note {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}

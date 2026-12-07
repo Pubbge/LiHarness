@@ -69,6 +69,6 @@ public final class CameraPlugin implements Plugin {
 
         AgentLoopFactory loops = context.service(AgentLoopFactory.class);
         context.register(ExtensionPoints.AGENT, loops.create(CameraAnalyst.profile()));
-        context.register(ExtensionPoints.AGENT, new CameraAgent(analyses));
+        context.register(ExtensionPoints.AGENT, new CameraAgent(analyses, context.dataDirectory().resolve("reports")));
     }
 }
