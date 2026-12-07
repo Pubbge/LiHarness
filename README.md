@@ -42,9 +42,10 @@ LiHarness 的核心设计是**一切皆插件**：
 | 工具 | 时间、计算器、天气（演示）、文件读写 / 编辑 / 查找 / 搜索、执行命令、抓取网页 |
 | 护栏 | 输入输出守卫、敏感词、禁用工具；只读白名单外的命令必须在界面上人工批准 |
 | 上下文 | 插件贡献的系统提示词段落、跨轮记忆、待办清单、对话过长时自动压缩 |
-| 技能 | `SKILL.md` 说明书按需注入，清单常驻、全文按需 |
+| 技能 | `SKILL.md` 说明书按需注入，清单常驻、全文按需；设置页上传 `.md` 或技能文件夹的 `.zip`，附带的脚本、参考资料一并安装 |
+| 附件 | 输入框点回形针、拖入或粘贴文件：文本类文件（代码、日志、CSV、JSON……）内容直接给模型，图片发给勾选了"能看图"的模型，其他文件给出路径让模型用工具处理 |
 | 多 Agent | 用一个 md 文件定义角色；`subagent` 工具把子任务委派给子会话 |
-| MCP | 通过 stdio 接入 MCP 服务器，设置页里点一下就能连上常用服务器（文件系统、记忆、网页抓取、Git……），它的工具和内置工具走同一条管线 |
+| MCP | 接入本机命令启动的服务器（stdio）和远程服务器（Streamable HTTP、旧版 SSE，可带认证请求头）；设置页里点一下就能连上常用服务器（文件系统、记忆、网页抓取、Git……），它的工具和内置工具走同一条管线 |
 | 可观测 | "轨迹"视图：统计数字、执行时间线、时序图、按回合分组的步骤明细；上下文用量；一键导出会话日志 |
 
 ## 快速开始
@@ -58,6 +59,8 @@ cd desktop && npm install && npm run tauri dev   # 启动桌面应用，它会�
 ```
 
 第一次从零开始，请按下面的完整教程来。
+
+想直接做一个双击就能运行、目标机器不用装 Java 的安装包，见[打包成双击即用的应用](#打包成双击即用的应用)。
 
 ## 完整启动教程
 
@@ -176,7 +179,22 @@ Key 保存在数据目录的 `.credentials.yaml` 里（权限 600），不会写
 | 文件系统、知识图谱记忆、顺序思考、MCP 测试服务器 | Node.js（`npx`） |
 | 网页抓取、Git | [uv](https://docs.astral.sh/uv/)（`uvx`） |
 
-首次连接需要下载服务器的包，可能要几十秒。连上以后，卡片上会列出它提供的工具（名字以 `mcp__` 开头），对话里就能直接用了。也可以选"自定义"，填写任意 stdio MCP 服务器的启动命令和环境变量。
+首次连接需要下载服务器的包，可能要几十秒。连上以后，卡片上会列出它提供的工具（名字以 `mcp__` 开头），对话里就能直接用了。也可以选"本地命令（stdio）"，填写任意 MCP 服务器的启动命令和环境变量。
+
+**远程服务器**：选"远程服务器（HTTP）"，填地址和请求头（例如 `Authorization: Bearer <令牌>`）。新服务器一般用 Streamable HTTP，地址通常以 `/mcp` 结尾；只提供 `/sse` 地址的老服务器选"SSE（旧版）"。请求头和环境变量的值都存进凭据文件，`settings.yaml` 里只留占位符。也可以直接写配置：
+
+```yaml
+plugins:
+  mcp:
+    servers:
+      - id: docs
+        type: http                      # stdio（默认）、http、sse
+        url: https://example.com/mcp
+        headers:
+          Authorization: ${credential:mcp.docs.header.Authorization}
+```
+
+远程服务器重启后，在 MCP 页面点"全部重新连接"即可。
 
 ### 8. 只启动后端（调试用）
 
@@ -238,6 +256,65 @@ runtime/backend.json   后端进程的运行记录（不含令牌）
 | 测试模型连接失败 | 检查地址（填到 `/v1` 这一级即可，`/chat/completions` 会自动补上）、Key 和模型名；公司网络下可能需要代理 |
 | macOS 编译 Rust 报找不到 `cc` / `xcrun` | 没装 Xcode 命令行工具，执行 `xcode-select --install` |
 | Windows 编译 Rust 报 `link.exe not found` | 没装 C++ 生成工具 |
+
+## 打包成双击即用的应用
+
+上面的教程面向开发。要装到自己电脑的"应用程序"里，或者发给最终用户，执行一次：
+
+```bash
+cd desktop
+npm install          # 只有第一次需要
+npm run package
+```
+
+`npm run package` 会依次做三件事：
+
+1. 用 `./mvnw package -DskipTests` 构建后端 jar；
+2. 用 `jlink` 生成一个约 50 MB 的精简 JRE（只包含后端实际用到的 JDK 模块）；
+3. 把 jar 和 JRE 放进 Tauri 安装包，再编译桌面外壳。
+
+产物都在仓库根目录的 `dist/` 下：
+
+| 平台 | 文件 | 怎么用 |
+|---|---|---|
+| macOS | `LiHarness-<版本>-macos-<arm64 或 x64>.zip` | 解压得到 `LiHarness.app`，双击运行（可以拖进"应用程序"） |
+| Windows | `LiHarness-<版本>-windows-x64-portable.zip` | **免安装版**：解压到任意文件夹，双击 `LiHarness.exe` |
+| Windows | `LiHarness_<版本>_x64-setup.exe` | 安装程序，装好后从开始菜单打开 |
+| Linux | `desktop/src-tauri/target/release/bundle/deb/`、`.../appimage/` | 安装包 |
+
+Windows 免安装版解压后长这样，`resources` 文件夹要和 exe 放在一起：
+
+```
+LiHarness/
+├── LiHarness.exe
+└── resources/
+    ├── liharness-server.jar
+    └── runtime/          精简 JRE
+```
+
+### 用 GitHub Actions 一次打出全部平台
+
+Windows 版只能在 Windows 上打包，Intel Mac 版只能在 Intel Mac 上打包（jlink 生成的 JRE 跟系统和 CPU 架构绑定）。手边没有这些机器时，用仓库里的 [`.github/workflows/release.yml`](.github/workflows/release.yml)：
+
+- 在 GitHub 的 **Actions → Release → Run workflow** 手动运行，构建完成后在这次运行的页面底部下载 `LiHarness-windows-x64`、`LiHarness-macos-arm64`、`LiHarness-macos-x64` 三个压缩包；
+- 或者推送一个 `v` 开头的 tag（如 `git tag v0.1.0 && git push origin v0.1.0`），构建完成后自动创建 GitHub Release，附上全部文件。
+
+macOS 默认只构建 `.app` 并压缩成 zip，不依赖 `hdiutil`（它在没有图形会话的环境里容易失败）。需要 `.dmg` 时执行：
+
+```bash
+npm run package:installer
+```
+
+安装包自带 JRE 和后端 jar，**目标机器不需要安装 Java、Node.js 或 Rust**，双击 `LiHarness.app` 或安装包即可运行。数据目录和不打包时一样。
+
+几个注意点：
+
+- **必须在目标平台上构建**：macOS 上打出的是 `.app` / `.dmg`，Windows 上打出免安装 zip 和 `.exe` 安装程序，Linux 上打出 `.deb` / `.AppImage`。Tauri 和 jlink 都不做跨平台编译，没有对应机器就用上面的 GitHub Actions。
+- **Windows 需要 WebView2**：Windows 11 和更新过的 Windows 10 都自带；极少数精简系统没有时，安装程序会自动下载，免安装版则需要先装 [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
+- **MCP 服务器仍可能需要本机命令**：演示服务器要 `python3`，`npx` 类服务器要 Node.js，`uvx` 类要 uv。不接 MCP 的话，对话和内置工具都不需要这些。
+- **macOS 使用 ad-hoc 签名**：`tauri.conf.json` 里设置了 `signingIdentity: "-"`，本机构建的应用可以直接打开；复制到别的 Mac 或从网上下载时，Gatekeeper 仍可能提示"无法验证开发者"。右键 → 打开，或执行 `xattr -dr com.apple.quarantine /Applications/LiHarness.app`。正式分发需要把 `signingIdentity` 换成 Apple Developer 证书，打开 hardened runtime，并给 JVM 加上 `allow-jit` 等 entitlements 后公证。
+- **Windows 未签名**：SmartScreen 可能提示"Windows 已保护你的电脑"，点"更多信息 → 仍要运行"；正式分发需要代码签名证书。
+- **排障仍可覆盖**：`LIHARNESS_JAVA` / `LIHARNESS_JAR` 环境变量优先级最高，可以临时指定别的 java 或 jar；后端日志 `logs/backend.log` 里会记录本次实际使用的路径。
 
 ## 架构
 

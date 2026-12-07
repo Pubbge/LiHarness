@@ -165,8 +165,10 @@ sequenceDiagram
 | `GET /api/health`、`POST /api/admin/shutdown` | 健康检查、优雅关闭（外壳使用） |
 | `GET/POST/DELETE /api/sessions`、`PATCH /api/sessions/{id}`、`POST /api/sessions/{id}/clear` | 会话列表、新建、删除、重命名、清空 |
 | `GET /api/sessions/{id}/events` | 订阅会话事件（SSE） |
-| `POST /api/sessions/{id}/turns`、`DELETE /api/turns/{id}` | 发起回合、停止回合 |
+| `POST /api/sessions/{id}/turns`、`DELETE /api/turns/{id}` | 发起回合（可以带已上传附件的 id）、停止回合 |
+| `POST /api/attachments`、`DELETE /api/attachments/{id}` | 上传聊天附件（存在数据目录的 `attachments/` 下）、删除还没发出去的附件 |
+| `POST /api/skills`、`DELETE /api/skills/{name}` | 上传技能（`.md` 或含 SKILL.md 的 `.zip`）、删除技能，立即生效 |
 | `POST /api/approvals/{requestId}` | 批准或拒绝工具调用 |
 | `GET/PUT/DELETE /api/models/...`、`POST /api/models/test` | 模型概览、切换模型、推理强度、管理服务商、测试连接 |
 | `GET /api/state`、`GET /api/plugins`、`PUT /api/plugins/{id}` | 各插件的观测数据（轨迹视图和设置页使用）、插件列表、启停插件 |
-| `GET /api/agents`、`PUT /api/tools/{name}`、`PUT/DELETE /api/mcp/servers/{id}` | Agent 列表、禁用工具、管理 MCP 服务器（支持参数和环境变量，环境变量的值存进凭据文件） |
+| `GET /api/agents`、`PUT /api/tools/{name}`、`PUT/DELETE /api/mcp/servers/{id}`、`POST /api/mcp/reconnect` | Agent 列表、禁用工具、管理 MCP 服务器（stdio / Streamable HTTP / SSE；环境变量和请求头的值存进凭据文件）、重新连接全部服务器 |
