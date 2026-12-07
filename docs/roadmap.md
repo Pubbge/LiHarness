@@ -55,7 +55,7 @@
 
 ### 发布
 
-- 用 jlink 生成精简的 JRE，和后端 jar 一起打进 Tauri 安装包，用户不需要安装 Java；
+- ✅ 用 jlink 生成精简的 JRE，和后端 jar 一起打进 Tauri 安装包，用户不需要安装 Java。在 `desktop` 目录执行 `npm run package`，详见 [README 的打包章节](../README.md#打包成双击即用的应用)；
 - macOS、Windows、Linux 三平台 CI；
 - 评测集：用固定的问题集合跑回归，输出通过率。
 

@@ -103,35 +103,80 @@ pub struct LaunchSpec {
 }
 
 impl LaunchSpec {
-    /// 开发环境的启动方式：系统里的 `java` + 后端模块 target 目录下的 jar。
+    /// 决定这次启动用哪套 java + jar。优先级从高到低：
     ///
-    /// 可以用环境变量覆盖：
-    /// - `LIHARNESS_JAVA`：java 的完整路径（比如电脑上装了多个 JDK）
-    /// - `LIHARNESS_JAR`：jar 的完整路径
+    /// 1. 环境变量 `LIHARNESS_JAVA` / `LIHARNESS_JAR`（调试、排障时覆盖）；
+    /// 2. 安装包自带的 `resources/runtime/bin/java` + `resources/liharness-server.jar`；
+    /// 3. 开发环境：系统里的 `java` + 后端模块 target 目录下的 jar。
     ///
-    /// `Self` 就是 `LaunchSpec` 本身（在 impl 块里的简写）。
-    pub fn dev() -> Self {
-        // env::var_os 读环境变量，返回 Option：设置了就是 Some，没设置就是 None。
-        // .map(PathBuf::from)：如果有值，把它转成 PathBuf。
-        // .unwrap_or_else(|| ...)：如果是 None，就用 || 后面这个“匿名函数”算一个默认值。
-        //   `|| 表达式` 是 Rust 的闭包（lambda），相当于 Java 的 `() -> 表达式`。
+    /// `resource_dir` 是 Tauri 的资源目录（macOS 上是 `LiHarness.app/Contents/Resources`）。
+    /// 开发模式下它通常指向 `target/debug`，里面没有 resources 目录，于是自动回退到系统 java。
+    pub fn resolve(resource_dir: Option<&Path>) -> Self {
+        // 打包时 Tauri 会把 src-tauri/resources 放进去。不同 Tauri 版本可能保留
+        // `resources/` 这一层，也可能直接把内容铺到资源根目录，所以两个位置都找。
+        // Windows 免安装版（zip 解压出来的文件夹）里 resources/ 就在 exe 旁边；
+        // 资源目录取不到或不对时，再到 exe 所在目录找一次。
+        let exe_dir = exe_dir();
         let java = std::env::var_os("LIHARNESS_JAVA")
             .map(PathBuf::from)
+            .or_else(|| resource_dir.and_then(bundled_java))
+            .or_else(|| exe_dir.as_deref().and_then(bundled_java))
             .unwrap_or_else(|| PathBuf::from("java"));
 
         let jar = std::env::var_os("LIHARNESS_JAR")
             .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                // env!("CARGO_MANIFEST_DIR") 在**编译时**被替换成 src-tauri 目录的绝对路径。
-                // 从 src-tauri 往上两级就是仓库根目录，再进入后端模块的 target 目录。
-                // jar 名字来自后端 pom.xml 的 <finalName>${project.artifactId}</finalName>。
-                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../backend/liharness-server/target/liharness-server.jar")
-            });
+            .or_else(|| resource_dir.and_then(bundled_jar))
+            .or_else(|| exe_dir.as_deref().and_then(bundled_jar))
+            .unwrap_or_else(dev_jar);
 
-        // 字段名和变量名相同时可以简写：Self { java: java, jar: jar } → Self { java, jar }
         Self { java, jar }
     }
+}
+
+/// 开发环境的后端 jar 位置：从 src-tauri 往上两级就是仓库根目录，
+/// 再进入后端模块的 target 目录。jar 名字来自后端 pom.xml 的
+/// `<finalName>${project.artifactId}</finalName>`。
+fn dev_jar() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../backend/liharness-server/target/liharness-server.jar")
+}
+
+/// 当前可执行文件所在的目录；取不到时返回 None。
+fn exe_dir() -> Option<PathBuf> {
+    std::env::current_exe().ok()?.parent().map(Path::to_path_buf)
+}
+
+/// 打包后的资源根目录候选：`<资源目录>/resources` 和 `<资源目录>` 本身。
+fn resource_roots(resource_dir: &Path) -> [PathBuf; 2] {
+    [resource_dir.join("resources"), resource_dir.to_path_buf()]
+}
+
+/// 自带的 java 可执行文件路径。Windows 上是 java.exe，其他平台是 bin/java。
+fn bundled_java_path(root: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        root.join("runtime").join("bin").join("java.exe")
+    }
+    #[cfg(not(windows))]
+    {
+        root.join("runtime").join("bin").join("java")
+    }
+}
+
+/// 在资源目录里找自带的 java；找不到返回 None，调用方会回退到系统 java。
+fn bundled_java(resource_dir: &Path) -> Option<PathBuf> {
+    resource_roots(resource_dir)
+        .into_iter()
+        .map(|root| bundled_java_path(&root))
+        .find(|path| path.is_file())
+}
+
+/// 在资源目录里找自带的后端 jar。
+fn bundled_jar(resource_dir: &Path) -> Option<PathBuf> {
+    resource_roots(resource_dir)
+        .into_iter()
+        .map(|root| root.join("liharness-server.jar"))
+        .find(|path| path.is_file())
 }
 
 // ───────────────────────── 管家本体 ─────────────────────────
@@ -196,7 +241,7 @@ impl Backend {
         //    最后的 ? ：如果是 Err，整个函数立即返回这个错误。
         let jar = spec.jar.canonicalize().map_err(|e| {
             format!(
-                "找不到后端 jar：{}（{e}）。请先在仓库根目录执行 ./mvnw package -DskipTests",
+                "找不到后端 jar：{}（{e}）。开发模式请先在仓库根目录执行 ./mvnw package -DskipTests；打包版请执行 npm run package 重新生成自带运行时。",
                 spec.jar.display()
             )
         })?;
@@ -254,18 +299,27 @@ impl Backend {
         // Java 的 stdout 和 stderr 都追加写到 logs/backend.log。
         // 不重定向的话，打包后的应用没有控制台，日志就丢了；出问题时也没处可查。
         let log_path = self.data_dir.join("logs").join("backend.log");
-        let log = OpenOptions::new()
+        let mut log = OpenOptions::new()
             .create(true) // 文件不存在就创建
             .append(true) // 追加写，不覆盖上次的日志
             .open(&log_path)
             .map_err(|e| format!("打开日志文件失败：{e}"))?;
+        // 每次启动写一行来源信息，排查“到底用的是哪个 java / 哪个 jar”时很有用。
+        // 写日志失败不影响启动，所以忽略返回值。
+        let _ = writeln!(log, "\n=== LiHarness 后端启动 ===");
+        let _ = writeln!(log, "java: {}", spec.java.display());
+        let _ = writeln!(log, "jar: {}", jar.display());
         // stdout 和 stderr 各需要一个文件句柄，try_clone 复制一个指向同一文件的句柄
         let log_err = log.try_clone().map_err(|e| e.to_string())?;
 
         // ── 组装命令：java -jar xxx.jar --参数... ──
         // 这些参数和环境变量，正是第 01 章里约定好的 Java 侧启动方式。
         let mut cmd = Command::new(&spec.java);
-        cmd.arg("-jar")
+        cmd.arg("-Xmx512m") // 桌面应用不需要大堆，顺便限制内存占用
+            .arg("-XX:+UseSerialGC") // 单用户、小堆场景下最省内存的回收器
+            .arg("-Xshare:auto") // 启用类数据共享，加快启动（运行时没有 CDS 时会自动跳过）
+            .arg("-Dfile.encoding=UTF-8") // Windows + JDK 17 默认 GBK，中文日志和命令输出会乱码
+            .arg("-jar")
             .arg(jar)
             .arg("--spring.profiles.active=standalone") // 托管模式
             .arg("--server.address=127.0.0.1") // 只监听本机，局域网其他电脑访问不到
@@ -289,10 +343,15 @@ impl Backend {
         }
 
         // ── 启动 ──
+        // 安装包里的文件经过压缩/解压后可能丢失执行位；如果 java 是文件而不是 PATH 里的命令，
+        // 启动前补一下执行权限。失败也不在这里报错，让 spawn 给出更准确的系统错误。
+        #[cfg(unix)]
+        ensure_executable(&spec.java);
+
         // spawn() 启动后立即返回，不等进程结束。启动失败最常见的原因：找不到 java 命令。
         let mut child = cmd.spawn().map_err(|e| {
             format!(
-                "无法启动 {}：{e}（是否安装了 JDK 17？）",
+                "无法启动 {}：{e}（开发模式需要 JDK 17；打包版请重新执行 npm run package 生成自带运行时）",
                 spec.java.display()
             )
         })?;
@@ -409,6 +468,24 @@ impl Backend {
 
 // ───────────────────────── 工具函数 ─────────────────────────
 // 不带 self 的普通函数，不属于任何类型。没有 pub，只在本文件内使用。
+
+/// 确保 java 可执行文件有执行权限（macOS / Linux）。
+/// 安装包在复制、解压后可能丢掉 0o111 位；没有执行位时 spawn 会报 Permission denied。
+#[cfg(unix)]
+fn ensure_executable(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+
+    if !path.is_file() {
+        return; // PATH 里的 "java" 不是文件，交给系统去解析
+    }
+    if let Ok(metadata) = fs::metadata(path) {
+        let mut permissions = metadata.permissions();
+        if permissions.mode() & 0o111 == 0 {
+            permissions.set_mode(permissions.mode() | 0o755);
+            let _ = fs::set_permissions(path, permissions);
+        }
+    }
+}
 
 /// 找一个空闲端口：绑定 127.0.0.1 的 0 号端口，操作系统会自动分配一个没人用的端口。
 /// 拿到端口号后，listener 在函数结束时被自动释放（Rust 离开作用域自动清理，不需要 close）。
