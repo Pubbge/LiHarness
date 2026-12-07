@@ -10,9 +10,11 @@
 - **设置页补全**：MCP 服务器、工具与权限、技能、插件（可启停）都换成了真正的页面，去掉"待实现"的占位。
 
 ### Added
+- **Camera 问题分析**：新增 `camera` 插件。日志（logcat、dmesg、tombstone、bugreport.zip）解析成 camera 领域模型；6 个检测器覆盖 sensor 上电/probe、CSIPHY/CSID 接收错误、SOF freeze、IFE 总线与 SMMU、native crash、请求超时与 buffer 耗尽；`Diagnoser` 区分根因和现象。`camera` Agent 用代码固定排查流程，交给 `camera-analyst` 推理后逐条核对证据。输入框新增 Agent 选择。新增评测集格式、打分器和 12 道样例题（`eval/camera`）。
+- agent-loop 插件提供 `AgentLoopFactory` 服务，其他插件可以用代码定义角色。
 - **MCP 远程服务器**：除了本机命令（stdio），还能接 Streamable HTTP 和旧版 HTTP + SSE 服务器，支持认证请求头（值存进凭据文件）；设置页新增"远程服务器（HTTP）"表单和"全部重新连接"按钮。传输层抽成 `McpTransport`，客户端会回应服务器发来的 `ping`。
 - **上传技能**：设置 → 技能里点击或拖入 `SKILL.md`、`名字.md`，或技能文件夹打包的 `.zip`（一个包里可以有多个技能），同名替换、立即生效，也可以删除。技能目录里的脚本、参考资料会在技能激活时列给模型。
-- **聊天附件**：输入框可以点回形针、拖入或粘贴文件，单个最大 50 MB。文本类文件内容直接附给模型（过长截断），图片发给服务商里勾选了"能看图"的模型，其他文件给出本机路径让模型用工具处理；可以只发附件不写文字。
+- **聊天附件**：输入框可以点回形针、拖入或粘贴文件，单个最大 300 MB（够放 bugreport.zip）。文本类文件内容直接附给模型（过长截断），图片发给服务商里勾选了"能看图"的模型，其他文件给出本机路径让模型用工具处理；可以只发附件不写文字。
 - **Windows 免安装版与三平台 CI**：`npm run package` 在 Windows 上额外产出解压即用的 `windows-x64-portable.zip`（`LiHarness.exe` + `resources/`）和 NSIS 安装程序；新增 `.github/workflows/release.yml`，在 Windows、Apple Silicon Mac、Intel Mac 上分别打包，推送 `v*` tag 时自动发布 Release。
 - **自带运行时的安装包**：`npm run package` 用 `jlink` 生成精简 JRE，和后端 jar 一起打进 Tauri 安装包；目标机器不需要安装 Java。新增 `desktop/scripts/prepare-bundle.mjs`，Rust 外壳优先使用安装包内的运行时，开发模式仍回退到系统 JDK。
 - MCP 常用服务器预设：文件系统、知识图谱记忆、顺序思考、网页抓取、Git、官方测试服务器、附带的演示服务器，以及自定义命令。
